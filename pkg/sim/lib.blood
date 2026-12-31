@@ -1,0 +1,77 @@
+namespace munacra_sim
+
+@derive(Copy)
+pub struct TilePos {
+    pub x: i64,
+    pub y: i64,
+}
+
+@derive(Copy)
+pub struct FixedClock {
+    pub tick: u64,
+    pub dt_ms: u64,
+}
+
+pub fn FixedClock.new(dt_ms: u64) -> FixedClock {
+    FixedClock { tick: 0, dt_ms }
+}
+
+pub fn FixedClock.advance(mut c: FixedClock, steps: u64) -> u64 {
+    c.tick = c.tick + steps
+    c.tick
+}
+
+pub fn FixedClock.elapsed_ms(c: FixedClock) -> u64 {
+    c.tick * c.dt_ms
+}
+
+@derive(Copy)
+pub struct World {
+    pub width: i64,
+    pub height: i64,
+    pub clock: FixedClock,
+    pub seed: u64,
+}
+
+pub fn World.new(width: i64, height: i64, seed: u64) -> World {
+    World {
+        width,
+        height,
+        clock: FixedClock.new(16),
+        seed,
+    }
+}
+
+pub fn World.in_bounds(w: World, pos: TilePos) -> bool {
+    pos.x >= 0 && pos.x < w.width && pos.y >= 0 && pos.y < w.height
+}
+
+pub fn World.step(mut w: World, steps: u64) -> u64 {
+    w.clock.advance(steps)
+}
+
+pub fn World.render_to_text(w: World) -> str {
+    let t = w.clock.tick
+    let ms = w.clock.elapsed_ms()
+    let width = w.width
+    let height = w.height
+    let seed = w.seed
+    "world(${width}x${height}) tick=${t} elapsed_ms=${ms} seed=${seed}"
+}
+
+test "fixed clock steps deterministically" {
+    let w = World.new(32, 32, 42)
+    assert w.clock.tick == 0
+    assert w.step(10) == 10
+    assert w.clock.elapsed_ms() == 160
+    assert w.render_to_text() == "world(32x32) tick=10 elapsed_ms=160 seed=42"
+}
+
+test "tile bounds check" {
+    let w = World.new(16, 8, 1)
+    assert w.in_bounds(TilePos { x: 0, y: 0 })
+    assert w.in_bounds(TilePos { x: 15, y: 7 })
+    assert !w.in_bounds(TilePos { x: -1, y: 0 })
+    assert !w.in_bounds(TilePos { x: 16, y: 0 })
+    assert !w.in_bounds(TilePos { x: 0, y: 8 })
+}

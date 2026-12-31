@@ -1,0 +1,5 @@
+/// Munacra: an agent-first 2D simulation game engine in Blood.
+Workspace {
+    members: ["pkg/*"]
+    toolchain: "0.0.28"
+}
