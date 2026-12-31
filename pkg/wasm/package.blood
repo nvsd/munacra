@@ -1,0 +1,9 @@
+Package {
+    name: "munacra_wasm"
+    version: "0.1.0"
+    caps: []
+    deps: [
+        Dep { name: "munacra_sim", source: .Path { path: "../sim" }, caps: [] }
+    ]
+    ffi: Ffi { symbols: ["sim_*"] }
+}

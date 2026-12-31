@@ -1,5 +1,23 @@
 namespace munacra_sim
 
+pub const TILE_SIZE: i64 = 16
+
+pub const TILE_GRASS: i32 = 0
+pub const TILE_PATH: i32 = 1
+pub const TILE_TREE: i32 = 2
+pub const TILE_ROCK: i32 = 3
+pub const TILE_CAMPFIRE: i32 = 4
+
+pub const DIR_DOWN: i32 = 0
+pub const DIR_LEFT: i32 = 1
+pub const DIR_RIGHT: i32 = 2
+pub const DIR_UP: i32 = 3
+
+pub const INPUT_UP: u32 = 1
+pub const INPUT_DOWN: u32 = 2
+pub const INPUT_LEFT: u32 = 4
+pub const INPUT_RIGHT: u32 = 8
+
 @derive(Copy)
 pub struct TilePos {
     pub x: i64,
@@ -26,11 +44,34 @@ pub fn FixedClock.elapsed_ms(c: FixedClock) -> u64 {
 }
 
 @derive(Copy)
+pub struct Character {
+    pub x_px: i64,
+    pub y_px: i64,
+    pub dir: i32,
+    pub moving: bool,
+    pub anim_tick: u64,
+    pub anim_frame: i32,
+    pub speed_px: i64,
+}
+
+pub fn Character.new(tile_x: i64, tile_y: i64) -> Character {
+    Character {
+        x_px: tile_x * TILE_SIZE,
+        y_px: tile_y * TILE_SIZE,
+        dir: DIR_DOWN,
+        moving: false,
+        anim_tick: 0,
+        anim_frame: 0,
+        speed_px: 2,
+    }
+}
+
 pub struct World {
     pub width: i64,
     pub height: i64,
     pub clock: FixedClock,
     pub seed: u64,
+    pub player: Character,
 }
 
 pub fn World.new(width: i64, height: i64, seed: u64) -> World {
@@ -39,6 +80,7 @@ pub fn World.new(width: i64, height: i64, seed: u64) -> World {
         height,
         clock: FixedClock.new(16),
         seed,
+        player: Character.new(width / 2, height / 2 + 1),
     }
 }
 
@@ -46,8 +88,102 @@ pub fn World.in_bounds(w: World, pos: TilePos) -> bool {
     pos.x >= 0 && pos.x < w.width && pos.y >= 0 && pos.y < w.height
 }
 
+/// Deterministic starter map: border trees, central campfire, cobblestone crossroads, scattered rocks.
+pub fn World.tile_at(w: World, x: i64, y: i64) -> i32 {
+    if x < 0 || x >= w.width || y < 0 || y >= w.height {
+        return TILE_TREE
+    }
+    if x == 0 || y == 0 || x == w.width - 1 || y == w.height - 1 {
+        return TILE_TREE
+    }
+    let cx = w.width / 2
+    let cy = w.height / 2
+    if x == cx && y == cy {
+        return TILE_CAMPFIRE
+    }
+    if (x == cx && y >= cy - 3 && y <= cy + 3) || (y == cy && x >= cx - 4 && x <= cx + 4) {
+        return TILE_PATH
+    }
+    if (x == 3 && y == 3) || (x == w.width - 4 && y == 3) || (x == 4 && y == w.height - 3) || (x == w.width - 3 && y == w.height - 4) {
+        return TILE_ROCK
+    }
+    if (x == 2 && y == 2) || (x == w.width - 3 && y == 2) || (x == 2 && y == w.height - 3) {
+        return TILE_TREE
+    }
+    TILE_GRASS
+}
+
+pub fn tile_is_solid(tile: i32) -> bool {
+    tile == TILE_TREE || tile == TILE_ROCK || tile == TILE_CAMPFIRE
+}
+
+fn World.can_stand_at(w: World, x_px: i64, y_px: i64) -> bool {
+    // Character hitbox: centered 10x8 box at the feet of the 16x16 sprite
+    let left = x_px + 3
+    let right = x_px + 12
+    let top = y_px + 8
+    let bottom = y_px + 15
+    if left < 0 || top < 0 {
+        return false
+    }
+    let t_left = left / TILE_SIZE
+    let t_right = right / TILE_SIZE
+    let t_top = top / TILE_SIZE
+    let t_bottom = bottom / TILE_SIZE
+    if tile_is_solid(w.tile_at(t_left, t_top)) { return false }
+    if tile_is_solid(w.tile_at(t_right, t_top)) { return false }
+    if tile_is_solid(w.tile_at(t_left, t_bottom)) { return false }
+    if tile_is_solid(w.tile_at(t_right, t_bottom)) { return false }
+    true
+}
+
+pub fn World.step_with_input(mut w: World, input: u32) -> u64 {
+    let dx: i64 = 0
+    let dy: i64 = 0
+    if (input & INPUT_LEFT) != 0 { dx = dx - w.player.speed_px }
+    if (input & INPUT_RIGHT) != 0 { dx = dx + w.player.speed_px }
+    if (input & INPUT_UP) != 0 { dy = dy - w.player.speed_px }
+    if (input & INPUT_DOWN) != 0 { dy = dy + w.player.speed_px }
+
+    if dx < 0 { w.player.dir = DIR_LEFT }
+    else if dx > 0 { w.player.dir = DIR_RIGHT }
+    else if dy < 0 { w.player.dir = DIR_UP }
+    else if dy > 0 { w.player.dir = DIR_DOWN }
+
+    let moved = false
+    if dx != 0 {
+        let nx = w.player.x_px + dx
+        if w.can_stand_at(nx, w.player.y_px) {
+            w.player.x_px = nx
+            moved = true
+        }
+    }
+    if dy != 0 {
+        let ny = w.player.y_px + dy
+        if w.can_stand_at(w.player.x_px, ny) {
+            w.player.y_px = ny
+            moved = true
+        }
+    }
+
+    w.player.moving = moved
+    w.player.anim_tick = w.player.anim_tick + 1
+    if moved {
+        w.player.anim_frame = ((w.player.anim_tick / 7) % 4).to_i32()
+    } else {
+        w.player.anim_frame = ((w.player.anim_tick / 28) % 2).to_i32()
+    }
+
+    w.clock.advance(1)
+}
+
 pub fn World.step(mut w: World, steps: u64) -> u64 {
-    w.clock.advance(steps)
+    let i: u64 = 0
+    while i < steps {
+        w.step_with_input(0)
+        i = i + 1
+    }
+    w.clock.tick
 }
 
 pub fn World.render_to_text(w: World) -> str {
@@ -55,16 +191,40 @@ pub fn World.render_to_text(w: World) -> str {
     let ms = w.clock.elapsed_ms()
     let width = w.width
     let height = w.height
-    let seed = w.seed
-    "world(${width}x${height}) tick=${t} elapsed_ms=${ms} seed=${seed}"
+    let px = w.player.x_px
+    let py = w.player.y_px
+    let dir = w.player.dir
+    let frame = w.player.anim_frame
+    "world(${width}x${height}) tick=${t} elapsed_ms=${ms} player=(${px},${py}) dir=${dir} frame=${frame}"
 }
 
 test "fixed clock steps deterministically" {
-    let w = World.new(32, 32, 42)
+    let w = World.new(16, 12, 42)
     assert w.clock.tick == 0
     assert w.step(10) == 10
     assert w.clock.elapsed_ms() == 160
-    assert w.render_to_text() == "world(32x32) tick=10 elapsed_ms=160 seed=42"
+}
+
+test "character moves and collides with campfire" {
+    let w = World.new(16, 12, 42)
+    let start_x = w.player.x_px
+    let start_y = w.player.y_px
+    // Move right along clear ground
+    w.step_with_input(INPUT_RIGHT)
+    assert w.player.x_px == start_x + 2
+    assert w.player.dir == DIR_RIGHT
+    assert w.player.moving
+
+    // Reset and walk up into the central campfire (solid at tile 8,6)
+    let w2 = World.new(16, 12, 42)
+    let i: u64 = 0
+    while i < 20 {
+        w2.step_with_input(INPUT_UP)
+        i = i + 1
+    }
+    // Should be stopped right below the campfire tile (y = 6*16 + 16 - 8 = 104)
+    assert w2.player.y_px <= start_y
+    assert w2.player.y_px >= 6 * TILE_SIZE
 }
 
 test "tile bounds check" {

@@ -1,0 +1,100 @@
+namespace munacra_wasm
+
+@export("sim_create")
+pub fn sim_create(width: i32, height: i32, seed: u32) -> u64 {
+    let w = munacra_sim.World.new(width.to_i64(), height.to_i64(), seed.to_u64())
+    match std.hot.try_box_new(move w) {
+        .Ok(h) => h,
+        .Err(_) => 0,
+    }
+}
+
+@export("sim_step")
+pub fn sim_step(handle: u64, input: u32) -> u32 {
+    let tick: u32 = 0
+    let _ = std.hot.try_with_box_mut(handle, |mut w: munacra_sim.World| {
+        tick = w.step_with_input(input).to_u32()
+    })
+    tick
+}
+
+@export("sim_get_x")
+pub fn sim_get_x(handle: u64) -> i32 {
+    let out: i32 = 0
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| {
+        out = w.player.x_px.to_i32()
+    })
+    out
+}
+
+@export("sim_get_y")
+pub fn sim_get_y(handle: u64) -> i32 {
+    let out: i32 = 0
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| {
+        out = w.player.y_px.to_i32()
+    })
+    out
+}
+
+@export("sim_get_dir")
+pub fn sim_get_dir(handle: u64) -> i32 {
+    let out: i32 = 0
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| {
+        out = w.player.dir
+    })
+    out
+}
+
+@export("sim_get_frame")
+pub fn sim_get_frame(handle: u64) -> i32 {
+    let out: i32 = 0
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| {
+        out = w.player.anim_frame
+    })
+    out
+}
+
+@export("sim_is_moving")
+pub fn sim_is_moving(handle: u64) -> i32 {
+    let out: i32 = 0
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| {
+        out = if w.player.moving { 1 } else { 0 }
+    })
+    out
+}
+
+@export("sim_get_tick")
+pub fn sim_get_tick(handle: u64) -> u32 {
+    let out: u32 = 0
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| {
+        out = w.clock.tick.to_u32()
+    })
+    out
+}
+
+@export("sim_get_width")
+pub fn sim_get_width(handle: u64) -> i32 {
+    let out: i32 = 0
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| {
+        out = w.width.to_i32()
+    })
+    out
+}
+
+@export("sim_get_height")
+pub fn sim_get_height(handle: u64) -> i32 {
+    let out: i32 = 0
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| {
+        out = w.height.to_i32()
+    })
+    out
+}
+
+@export("sim_get_tile")
+pub fn sim_get_tile(handle: u64, x: i32, y: i32) -> i32 {
+    let out: i32 = 0
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| {
+        out = w.tile_at(x.to_i64(), y.to_i64())
+    })
+    out
+}

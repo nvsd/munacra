@@ -1,0 +1,8 @@
+{
+  "name": "munacra",
+  "private": true,
+  "scripts": {
+    "build:wasm": "blood build munacra_wasm --target wasm32-unknown-unknown --emit cdylib -o web/munacra.wasm",
+    "dev": "bun run build:wasm && bun run web/dev.ts"
+  }
+}

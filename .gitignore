@@ -1,4 +1,5 @@
 .blood/
+web/munacra.wasm
 *.exe
 *.dll
 *.pdb

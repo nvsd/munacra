@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>munacra — blood pixel sim</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        background: #0f1218;
+        color: #e6edf3;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: 20px;
+      }
+      header {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        width: 768px;
+        max-width: 100%;
+        justify-content: space-between;
+      }
+      h1 {
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        color: #f4d35e;
+      }
+      .badge {
+        font-size: 12px;
+        color: #8b949e;
+      }
+      .stage {
+        border: 2px solid #262c36;
+        border-radius: 6px;
+        overflow: hidden;
+        box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+        background: #1a241b;
+        line-height: 0;
+      }
+      canvas {
+        width: 768px;
+        height: 576px;
+        max-width: 96vw;
+        height: auto;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+        display: block;
+      }
+      footer {
+        width: 768px;
+        max-width: 100%;
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        color: #9aa5b1;
+      }
+      #hud { color: #c9d1d9; }
+      kbd {
+        background: #1c2128;
+        border: 1px solid #30363d;
+        border-radius: 3px;
+        padding: 1px 5px;
+        font-size: 11px;
+        color: #e6edf3;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>MUNACRA</h1>
+      <span class="badge">Blood 0.0.28 → WASM (31 KB) · pure caps:[] sim</span>
+    </header>
+    <div class="stage">
+      <canvas id="game" width="256" height="192"></canvas>
+    </div>
+    <footer>
+      <div id="hud">loading wasm...</div>
+      <div>Move: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrows</kbd></div>
+    </footer>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>
