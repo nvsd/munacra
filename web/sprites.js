@@ -1,339 +1,420 @@
-// Hand-crafted 18x24 Eastward-inspired pixel character sprites
-// Dark plum-charcoal outline (#261e29), warm 3-tone shading, 4 directions + walk/idle bounce.
+// Tall, slender, realistic-proportioned pixel characters (~18x32)
+// Inspired by Replaced / The Last Night: dark dramatic silhouettes, flowing coats,
+// warm sodium/amber rim-lighting, and fluid multi-frame stride.
 //
-// Palette keys used in matrices:
+// Palette keys:
 //  . = transparent
-//  O = dark plum-charcoal outline
-//  H = hair / hood main, h = hair highlight, d = hair shadow
-//  S = skin main, s = skin shadow, B = blush/cheek
-//  E = eye dark, W = eye/goggle glint
-//  V = vest/cloak main, v = vest shadow, l = vest highlight
-//  T = tunic/sleeve main, t = tunic shadow
-//  A = accent (scarf/belt/goggles), a = accent highlight
-//  P = pants main, p = pants shadow
-//  K = boot dark, k = boot highlight
+//  D = deepest shadow silhouette
+//  C = coat / body main dark tone
+//  M = coat midtone
+//  R = warm sodium-orange rim highlight (backlit edge!)
+//  G = bright golden rim peak
+//  S = skin / face shadow
+//  L = skin rim-lit highlight
+//  H = hat / hood / hair dark
+//  A = accent (scarf / visor / lamp / strap)
+//  P = pants / legs dark
+//  B = boots
 
 export const CHARACTERS = [
   {
-    id: "captain",
-    name: "Captain",
-    role: "Rig Boss · Terracotta vest & beard",
-    hasBeard: true,
+    id: "drifter",
+    name: "Drifter",
+    role: "Wide-brim hat · Long weathered trenchcoat",
+    style: "hat",
     palette: {
-      O: "#261e29",
-      H: "#4e4347",
-      h: "#6e6166",
-      d: "#362d33",
-      S: "#f0c29c",
-      s: "#d49a74",
-      B: "#e3957b",
-      E: "#221a24",
-      W: "#fff6e5",
-      V: "#c95b3c",
-      v: "#9c3e29",
-      l: "#e07a58",
-      T: "#588173",
-      t: "#3d5e54",
-      A: "#d99f48",
-      a: "#f5cb78",
-      P: "#455266",
-      p: "#313b4a",
-      K: "#382824",
-      k: "#594139",
+      D: "#0c0d12",
+      C: "#1b2421",
+      M: "#2c3b35",
+      R: "#d96b38",
+      G: "#ffb067",
+      S: "#8a5a44",
+      L: "#e89d6b",
+      H: "#15171d",
+      A: "#c94c2e",
+      P: "#161a21",
+      B: "#101217",
     },
   },
   {
     id: "scout",
-    name: "Scout",
-    role: "Companion · Silver hair & ochre scarf",
-    hasBeard: false,
+    name: "Runner",
+    role: "Hooded rain poncho · Glowing amber collar",
+    style: "hood",
     palette: {
-      O: "#261e29",
-      H: "#ebe2d3",
-      h: "#fffaf0",
-      d: "#bfb2a0",
-      S: "#f4cbb0",
-      s: "#d9a384",
-      B: "#eb9d8d",
-      E: "#261e29",
-      W: "#ffffff",
-      V: "#426c7a",
-      v: "#2f4f5c",
-      l: "#5f8f9e",
-      T: "#6d8c69",
-      t: "#4e694b",
-      A: "#e09f3e",
-      a: "#f6c96b",
-      P: "#4a4354",
-      p: "#342e3d",
-      K: "#4a332a",
-      k: "#6e4d3f",
+      D: "#0b0c12",
+      C: "#1e222e",
+      M: "#333a4d",
+      R: "#e07a3c",
+      G: "#ffc27a",
+      S: "#94644e",
+      L: "#f0ab7d",
+      H: "#181c26",
+      A: "#f4a236",
+      P: "#151821",
+      B: "#0f1117",
     },
   },
   {
-    id: "engineer",
-    name: "Engineer",
-    role: "Mechanic · Brass goggles & olive rig suit",
-    hasBeard: false,
+    id: "mechanic",
+    name: "Tech",
+    role: "Heavy rig jacket · Cyan optic visor",
+    style: "visor",
     palette: {
-      O: "#261e29",
-      H: "#6b4232",
-      h: "#8f5b46",
-      d: "#4a2c22",
-      S: "#e0ac84",
-      s: "#bf855e",
-      B: "#cf836b",
-      E: "#221a24",
-      W: "#9bf6ff",
-      V: "#6c7a4e",
-      v: "#4e5938",
-      l: "#8c9c68",
-      T: "#b55d3c",
-      t: "#874027",
-      A: "#d49b42",
-      a: "#f7ce76",
-      P: "#3f464f",
-      p: "#2b3038",
-      K: "#302624",
-      k: "#4f3f3b",
+      D: "#0b0d11",
+      C: "#262321",
+      M: "#3d3732",
+      R: "#d46a35",
+      G: "#ffad60",
+      S: "#7d523e",
+      L: "#d99266",
+      H: "#1c1a19",
+      A: "#5ce1e6",
+      P: "#1b1d22",
+      B: "#111216",
     },
   },
   {
-    id: "medic",
-    name: "Botanist",
-    role: "Crew · Hooded slate poncho & pack",
-    hasBeard: false,
+    id: "warden",
+    name: "Warden",
+    role: "Tattered frontier cloak · Lantern pack",
+    style: "cloak",
     palette: {
-      O: "#261e29",
-      H: "#4c546b",
-      h: "#6a7491",
-      d: "#343a4d",
-      S: "#f2c8a7",
-      s: "#d49f7d",
-      B: "#e69a8a",
-      E: "#221a24",
-      W: "#fff8eb",
-      V: "#555f78",
-      v: "#3c4459",
-      l: "#75819e",
-      T: "#d9ccb4",
-      t: "#b3a48b",
-      A: "#7aa368",
-      a: "#a3c98d",
-      P: "#4a3e3a",
-      p: "#332a27",
-      K: "#2e2422",
-      k: "#4d3d39",
+      D: "#0c0b10",
+      C: "#291c22",
+      M: "#422b33",
+      R: "#e06d3b",
+      G: "#ffb56b",
+      S: "#8c5c46",
+      L: "#e69c6c",
+      H: "#1e151a",
+      A: "#ffd166",
+      P: "#19151d",
+      B: "#100e14",
     },
   },
 ];
 
-// 18 cols x 22 rows base templates per direction.
-// Walk frames shift legs/arms cleanly in code so every pixel stays crisp.
-const FRONT_BASE = [
-  "......OOOOOO......",
-  "....OOhHHHHhOO....",
-  "...OhHHHHHHHHhO...",
-  "...OHHHHHHHHHHO...",
-  "..OdHHOOOOOOHHdO..",
-  "..OdHOSsSSsSOHdO..",
-  "..OdHOSEssESOHdO..",
-  "...OHOSSSSSSOHdO..",
-  "...OHOsBBBBsOHO...",
-  "....OOssSSssOO....",
-  "...OOTAAAAAAATO...",
-  "..OTTOlVVVVlOTTO..",
-  "..OTTOVVVVVVOTTO..",
-  "..OTtOVVVVVVOtTO..",
-  "..OSsOvvAAvvOsSO..",
-  "...OOOPPPPPPOOO...",
-  "....OOPPppPPOO....",
-  "....OOPpOOppOO....",
-  "....OOpO..OpOO....",
-  "....OkkO..OkkO....",
-  "....OKKO..OKKO....",
-  ".....OO....OO.....",
-];
+// 18 cols x 30 rows — tall, slender realistic proportions (head ~5px, torso+coat ~13px, legs ~11px)
+// Side-right profile (mirrored for left)
+const SIDE_IDLE = [
+  ".......DDDD.......",
+  "......RHHHH.......",
+  ".....GRHHHHH......",
+  "......RHHSLH......",
+  "......RHHLL.......",
+  ".......DSSH.......",
+  "......GRAA........",
+  ".....GRCCCM.......",
+  ".....RCCCCM.......",
+  ".....RCCMMMD......",
+  "....GRCCCMMD......",
+  "....RCCCCMMD......",
+  "....RCCCMMDDD.....",
+  "....RCCCCMDDD.....",
+  "...GRCCCMMDDD.....",
+  "...RCCCCMMDDD.....",
+  "...RCCCCMDDDD.....",
+  "...RCCCCMDDDD.....",
+  "...RCCC.MDDDD.....",
+  "..GRCC..PPDD......",
+  "..RCC...PPD.......",
+  "........PPD.......",
+  ".......RPPD.......",
+  ".......RPPD.......",
+  ".......RPPD.......",
+  ".......RPP........",
+  ".......RBB........",
+  ".......DBBB.......",
+  ".......DBBBB......",
+  ".................."];
 
-const FRONT_BEARD = [
-  "......OOOOOO......",
-  "....OOhHHHHhOO....",
-  "...OhHHHHHHHHhO...",
-  "...OHHHHHHHHHHO...",
-  "..OdHHOOOOOOHHdO..",
-  "..OdHOSsSSsSOHdO..",
-  "..OdHOSEssESOHdO..",
-  "...OHOSddddSOHdO..",
-  "...OHOdHHHHdOHO...",
-  "....OOddHHddOO....",
-  "...OOTAAAAAAATO...",
-  "..OTTOlVVVVlOTTO..",
-  "..OTTOVVVVVVOTTO..",
-  "..OTtOVVVVVVOtTO..",
-  "..OSsOvvAAvvOsSO..",
-  "...OOOPPPPPPOOO...",
-  "....OOPPppPPOO....",
-  "....OOPpOOppOO....",
-  "....OOpO..OpOO....",
-  "....OkkO..OkkO....",
-  "....OKKO..OKKO....",
-  ".....OO....OO.....",
-];
+// 4-frame fluid athletic run/walk cycle (like the Replaced silhouette!)
+const SIDE_RUN_0 = [
+  "........DDDD......",
+  ".......RHHHH......",
+  "......GRHHHHH.....",
+  ".......RHHSLH.....",
+  ".......RHHLL......",
+  "........DSSH......",
+  ".......GRAA.......",
+  "......GRCCCM......",
+  ".....GRCCCCM......",
+  ".....RCCCCMMD.....",
+  "....GRCCCMMMMD....",
+  "....RCCCCMM.MD....",
+  "...GRCCCMMD..L....",
+  "...RCCCCMDD.......",
+  "..GRCCCMMD........",
+  "..RCCCCMMDD.......",
+  ".GRCCCM..PPD......",
+  ".RCCC....PPPD.....",
+  ".RCC....RPP.PD....",
+  ".......RPP..PP....",
+  "......RPP....PP...",
+  ".....RPP.....PP...",
+  "....RPP.......PP..",
+  "...RPP........BB..",
+  "...RBB........BBB.",
+  "..DBB..........BB.",
+  "..DBB.............",
+  "..................",
+  "..................",
+  ".................."];
 
-const BACK_BASE = [
-  "......OOOOOO......",
-  "....OOhHHHHhOO....",
-  "...OhHHHHHHHHhO...",
-  "...OHHHHHHHHHHO...",
-  "..OdHHHHHHHHHHdO..",
-  "..OdHHHHHHHHHHdO..",
-  "..OdHHdHHHHdHHdO..",
-  "...OdHddddddHdO...",
-  "...OOddddddddOO...",
-  "....OOTAAAATOO....",
-  "...OTTOlVVlOTTO...",
-  "..OTTOVVVVVVOTTO..",
-  "..OTTOVVVVVVOTTO..",
-  "..OTtOvvVVvvOtTO..",
-  "..OSsOvvAAvvOsSO..",
-  "...OOOPPPPPPOOO...",
-  "....OOPPppPPOO....",
-  "....OOPpOOppOO....",
-  "....OOpO..OpOO....",
-  "....OkkO..OkkO....",
-  "....OKKO..OKKO....",
-  ".....OO....OO.....",
-];
+const SIDE_RUN_1 = [
+  ".......DDDD.......",
+  "......RHHHH.......",
+  ".....GRHHHHH......",
+  "......RHHSLH......",
+  "......RHHLL.......",
+  ".......DSSH.......",
+  "......GRAA........",
+  ".....GRCCCM.......",
+  ".....RCCCCM.......",
+  "....GRCCCMMD......",
+  "....RCCCCMMD......",
+  "....RCCCMMDDD.....",
+  "...GRCCCCMDDD.....",
+  "...RCCCCMMDDD.....",
+  "...RCCCCMDDDD.....",
+  "..GRCCCM.PDDD.....",
+  "..RCCC...PPD......",
+  "..RCC...RPPD......",
+  "........RPPD......",
+  ".......RPP.PD.....",
+  ".......RPP..P.....",
+  ".......RPP..P.....",
+  ".......RPP..B.....",
+  "........PP..BB....",
+  "........BB..BB....",
+  "........BBB.......",
+  "........BBB.......",
+  "..................",
+  "..................",
+  ".................."];
 
-const SIDE_RIGHT_BASE = [
-  "......OOOOOO......",
-  "....OOhHHHHhOO....",
-  "...OhHHHHHHHHhO...",
-  "...OHHHHHHHHHHO...",
-  "..OdHHHHHOOOOHO...",
-  "..OdHHHHOSSsSO....",
-  "..OdHHHHOSSESO....",
-  "...OdHHHOSSSSO....",
-  "...OOdHHOsBSSO....",
-  ".....OOOsssOO.....",
-  "....OOAAAAAAOO....",
-  "...OOVlVVVVllOO...",
-  "...OOVVTTTVVVO....",
-  "...OOvVTTtVVvO....",
-  "....OvvOSsOvvO....",
-  "....OOPPPPPPOO....",
-  ".....OOPPppOO.....",
-  ".....OOPppPOO.....",
-  ".....OOpOOpOO.....",
-  ".....OkkOOkkO.....",
-  ".....OKKOOKKO.....",
-  "......OO..OO......",
-];
+const SIDE_RUN_2 = [
+  "........DDDD......",
+  ".......RHHHH......",
+  "......GRHHHHH.....",
+  ".......RHHSLH.....",
+  ".......RHHLL......",
+  "........DSSH......",
+  ".......GRAA.......",
+  "......GRCCCM......",
+  ".....GRCCCCM......",
+  ".....RCCCCMMD.....",
+  "....GRCCCMMMD.....",
+  "....RCCCCMMDD.....",
+  "...GRCCCMMDDD.....",
+  "...RCCCCMDDDD.....",
+  "..GRCCCMMDDD......",
+  "..RCCCC..PPD......",
+  ".GRCCC..RPPPD.....",
+  ".RCC...RPP..PD....",
+  "......RPP...PP....",
+  ".....RPP.....PP...",
+  "....RPP.......PP..",
+  "....RPP.......PP..",
+  "...RBB........BB..",
+  "...DBB........BBB.",
+  "..DBB..........BB.",
+  "..................",
+  "..................",
+  "..................",
+  "..................",
+  ".................."];
 
-const SIDE_RIGHT_BEARD = [
-  "......OOOOOO......",
-  "....OOhHHHHhOO....",
-  "...OhHHHHHHHHhO...",
-  "...OHHHHHHHHHHO...",
-  "..OdHHHHHOOOOHO...",
-  "..OdHHHHOSSsSO....",
-  "..OdHHHHOSSESO....",
-  "...OdHHHOSdddO....",
-  "...OOdHHOdHHHO....",
-  ".....OOOddddO.....",
-  "....OOAAAAAAOO....",
-  "...OOVlVVVVllOO...",
-  "...OOVVTTTVVVO....",
-  "...OOvVTTtVVvO....",
-  "....OvvOSsOvvO....",
-  "....OOPPPPPPOO....",
-  ".....OOPPppOO.....",
-  ".....OOPppPOO.....",
-  ".....OOpOOpOO.....",
-  ".....OkkOOkkO.....",
-  ".....OKKOOKKO.....",
-  "......OO..OO......",
-];
+const SIDE_RUN_3 = [
+  ".......DDDD.......",
+  "......RHHHH.......",
+  ".....GRHHHHH......",
+  "......RHHSLH......",
+  "......RHHLL.......",
+  ".......DSSH.......",
+  "......GRAA........",
+  ".....GRCCCM.......",
+  ".....RCCCCM.......",
+  "....GRCCCMMD......",
+  "....RCCCCMMD......",
+  "....RCCCMMDDD.....",
+  "...GRCCCCMDDD.....",
+  "...RCCCCMMDDD.....",
+  "...RCCCCMDDDD.....",
+  "..GRCCCM.PPDD.....",
+  "..RCCC..RPPD......",
+  "..RCC...RPPD......",
+  ".......RPPD.......",
+  ".......RPPD.......",
+  ".......RPPD.......",
+  ".......RPPD.......",
+  ".......RPP........",
+  ".......RBB........",
+  ".......DBBB.......",
+  ".......DBBB.......",
+  "..................",
+  "..................",
+  "..................",
+  ".................."];
 
-// Engineer goggles overlay on forehead (rows 2-4)
-function applyGoggles(rows, dir) {
+const FRONT_IDLE = [
+  ".......DDDD.......",
+  "......RHHHHH......",
+  ".....GRHHHHHH.....",
+  "......RHSSLH......",
+  "......RHLSLH......",
+  ".......DSSD.......",
+  ".....GRAAAAD......",
+  "....GRCCCCCC......",
+  "....RCCCCMMMD.....",
+  "....RCCCMMMMD.....",
+  "...GRCCCMMMMD.....",
+  "...RCCCCMMMMDD....",
+  "...RCCCCMMMMDD....",
+  "...RCCCCMMMMDD....",
+  "...RCCCCMMMMDD....",
+  "...RCCCCMMMMDD....",
+  "...RCCC.MMMMDD....",
+  "...RCCC.MMMMDD....",
+  "...RCC..P..PDD....",
+  ".......RP..PD.....",
+  ".......RP..PD.....",
+  ".......RP..PD.....",
+  ".......RP..PD.....",
+  ".......RP..PD.....",
+  ".......RP..PD.....",
+  ".......RB..BD.....",
+  "......DRB..BBD....",
+  "......DBB..BBD....",
+  "..................",
+  ".................."];
+
+const BACK_IDLE = [
+  ".......DDDD.......",
+  "......RHHHHH......",
+  ".....GRHHHHHH.....",
+  "......RHHHHHH.....",
+  "......RHHHHHD.....",
+  ".......DHHHD......",
+  ".....GRCCCCD......",
+  "....GRCCCCCC......",
+  "....RCCCCCMMD.....",
+  "....RCCCCCMMD.....",
+  "...GRCCCCCMMD.....",
+  "...RCCCCCMMMDD....",
+  "...RCCCCCMMMDD....",
+  "...RCCCCCMMMDD....",
+  "...RCCCCCMMMDD....",
+  "...RCCCCCMMMDD....",
+  "...RCCCCCMMMDD....",
+  "...RCCCCCMMMDD....",
+  "...RCC..P..PDD....",
+  ".......RP..PD.....",
+  ".......RP..PD.....",
+  ".......RP..PD.....",
+  ".......RP..PD.....",
+  ".......RP..PD.....",
+  ".......RP..PD.....",
+  ".......RB..BD.....",
+  "......DRB..BBD....",
+  "......DBB..BBD....",
+  "..................",
+  ".................."];
+
+function applyStyleHat(rows, style, dir) {
   const out = rows.slice();
-  if (dir === 0) {
-    out[2] = "...OHaAOOAaAHO....".slice(0, 18);
-    out[3] = "...OHaWOOAWaHO....".slice(0, 18);
-  } else if (dir === 2) {
-    out[2] = "...OHHHHAAaAOO....".slice(0, 18);
-    out[3] = "...OHHHHAAWaOO....".slice(0, 18);
+  if (style === "hat") {
+    // Wide-brim noir frontier hat (signature Replaced silhouette!)
+    if (dir === 0 || dir === 3) {
+      out[0] = "......RDDDD.......";
+      out[1] = ".....GRHHHHH......";
+      out[2] = "...GGRHHHHHHHDD...";
+    } else {
+      out[0] = "......RDDDD.......";
+      out[1] = ".....GRHHHHH......";
+      out[2] = "...GGRHHHHHHHHHD..";
+    }
+  } else if (style === "visor" && dir !== 3) {
+    // Glowing cyan optic visor
+    if (dir === 0) out[3] = "......RHAAAH......";
+    else out[3] = "......RHHAAH......";
+  } else if (style === "cloak") {
+    // Lantern pack glow on back
+    if (dir === 2 || dir === 1) {
+      out[9] = "....GACCCMMD......";
+      out[10] = "...GACCCMMMD......";
+    } else if (dir === 3) {
+      out[9] = "....RCCAAAMMD.....";
+      out[10] = "...GRCCAAAMMD.....";
+    }
   }
   return out;
 }
 
-// Mirror a sprite horizontally for LEFT direction
+function applyFrontBackStride(rows, frame, moving) {
+  if (!moving) return rows;
+  const out = rows.slice();
+  if (frame === 1) {
+    out[24] = ".......RB..PD.....";
+    out[25] = "......DRB..PD.....";
+    out[26] = "...........BBD....";
+    out[27] = "...........BBD....";
+  } else if (frame === 3) {
+    out[24] = ".......RP..BD.....";
+    out[25] = ".......RP..BBD....";
+    out[26] = "......DRB.........";
+    out[27] = "......DBB.........";
+  }
+  return out;
+}
+
 function mirrorRows(rows) {
   return rows.map((r) => r.split("").reverse().join(""));
 }
 
-// Apply crisp walk-cycle stride to lower legs (rows 17..21)
-function applyWalkStride(rows, dir, frame, moving) {
-  if (!moving) return rows;
-  const out = rows.slice();
-  if (dir === 0 || dir === 3) {
-    // Front / Back alternating foot lift
-    if (frame === 1) {
-      out[18] = "....OkkO..OpOO....";
-      out[19] = "....OKKO..OkkO....";
-      out[20] = ".....OO...OKKO....";
-      out[21] = "...........OO.....";
-    } else if (frame === 3) {
-      out[18] = "....OOpO..OkkO....";
-      out[19] = "....OkkO..OKKO....";
-      out[20] = "....OKKO...OO.....";
-      out[21] = ".....OO...........";
-    }
-  } else {
-    // Side stride (split legs on frames 1 and 3)
-    if (frame === 1) {
-      out[18] = "....OOpO...OpO....";
-      out[19] = "...OkkO....OkkO...";
-      out[20] = "...OKKO....OKKO...";
-      out[21] = "....OO......OO....";
-    } else if (frame === 3) {
-      out[18] = ".....OOpO.OpOO....";
-      out[19] = ".....OkkOOkkO.....";
-      out[20] = ".....OKKOOKKO.....";
-      out[21] = "......OO..OO......";
-    }
-  }
-  return out;
-}
-
-export function drawPixelCharacter(ctx, charDef, x, y, dir, frame, moving, scale = 1) {
+export function drawPixelCharacter(ctx, charDef, x, y, dir, frame, moving, scale = 1, reflect = false) {
   let rows;
   if (dir === 0) {
-    rows = charDef.hasBeard ? FRONT_BEARD : FRONT_BASE;
+    rows = applyFrontBackStride(FRONT_IDLE, frame, moving);
   } else if (dir === 3) {
-    rows = BACK_BASE;
+    rows = applyFrontBackStride(BACK_IDLE, frame, moving);
   } else {
-    rows = charDef.hasBeard ? SIDE_RIGHT_BEARD : SIDE_RIGHT_BASE;
+    if (!moving) rows = SIDE_IDLE;
+    else if (frame === 0) rows = SIDE_RUN_0;
+    else if (frame === 1) rows = SIDE_RUN_1;
+    else if (frame === 2) rows = SIDE_RUN_2;
+    else rows = SIDE_RUN_3;
   }
 
-  if (charDef.id === "engineer" && dir !== 3) {
-    rows = applyGoggles(rows, dir === 1 ? 2 : dir);
-  }
-
-  rows = applyWalkStride(rows, dir === 1 ? 2 : dir, frame, moving);
+  rows = applyStyleHat(rows, charDef.style, dir);
   if (dir === 1) {
     rows = mirrorRows(rows);
   }
 
-  const bob = moving ? (frame % 2 === 1 ? -1 : 0) : (frame === 1 ? 1 : 0);
-
-  // Soft oval Eastward-style pixel shadow at feet
-  ctx.fillStyle = "rgba(38, 28, 36, 0.38)";
-  ctx.fillRect(Math.floor(x + 3 * scale), Math.floor(y + 20 * scale), Math.floor(12 * scale), Math.floor(3 * scale));
-  ctx.fillRect(Math.floor(x + 5 * scale), Math.floor(y + 19 * scale), Math.floor(8 * scale), Math.floor(5 * scale));
-
+  const bob = moving ? (frame % 2 === 0 ? -1 : 0) : 0;
   const pal = charDef.palette;
+
+  // Wet ground reflection (subtle inverted shadow+rim shimmer on wet asphalt!)
+  if (reflect) {
+    for (let r = rows.length - 4; r >= 4; r -= 2) {
+      const line = rows[r];
+      const ry = y + (27 + (rows.length - 4 - r) * 0.45) * scale;
+      for (let c = 0; c < line.length; c++) {
+        const ch = line[c];
+        if (ch === ".") continue;
+        ctx.fillStyle = (ch === "R" || ch === "G" || ch === "A")
+          ? "rgba(235, 130, 70, 0.16)"
+          : "rgba(6, 7, 12, 0.22)";
+        ctx.fillRect(Math.floor(x + c * scale), Math.floor(ry), scale, scale);
+      }
+    }
+  }
+
+  // Ground contact shadow
+  ctx.fillStyle = "rgba(4, 5, 9, 0.6)";
+  ctx.fillRect(Math.floor(x + 4 * scale), Math.floor(y + 26 * scale), Math.floor(10 * scale), Math.floor(2 * scale));
+
   for (let r = 0; r < rows.length; r++) {
     const line = rows[r];
     for (let c = 0; c < line.length; c++) {

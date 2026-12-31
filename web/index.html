@@ -7,8 +7,8 @@
     <style>
       * { box-sizing: border-box; margin: 0; padding: 0; }
       body {
-        background: #141117;
-        color: #efe6d8;
+        background: #07080b;
+        color: #dfd6cc;
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         min-height: 100vh;
         display: flex;
@@ -23,36 +23,35 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        width: 896px;
+        width: 960px;
         max-width: 98vw;
       }
       .brand { display: flex; align-items: baseline; gap: 10px; }
-      h1 { font-size: 15px; font-weight: 700; letter-spacing: 0.08em; color: #f4c974; }
-      .sub { font-size: 11px; color: #9c8f88; }
+      h1 { font-size: 14px; font-weight: 700; letter-spacing: 0.12em; color: #f08a4b; }
+      .sub { font-size: 11px; color: #7e7775; }
       .controls-top { display: flex; gap: 8px; align-items: center; }
       .pill {
-        background: #211b24;
-        border: 1px solid #3c3242;
+        background: #14161c;
+        border: 1px solid #2b2d36;
         border-radius: 4px;
         padding: 4px 9px;
         font-size: 12px;
-        color: #e6dac8;
+        color: #d6cdc4;
         cursor: pointer;
         font-family: inherit;
       }
-      .pill:hover { border-color: #f4c974; }
-      .pill.night { border-color: #7d3c4a; color: #ff9eb5; background: #261620; }
-      .pill.dusk { border-color: #9e6234; color: #f4c974; background: #2b1d15; }
+      .pill:hover { border-color: #f08a4b; }
       .stage {
-        border: 2px solid #342b38;
-        border-radius: 6px;
+        border: 1px solid #242329;
+        border-radius: 4px;
         overflow: hidden;
-        box-shadow: 0 22px 56px rgba(0, 0, 0, 0.65);
+        box-shadow: 0 26px 70px rgba(0, 0, 0, 0.85);
+        background: #050608;
         line-height: 0;
       }
       canvas#game {
-        width: 896px;
-        height: 504px;
+        width: 960px;
+        height: 460px;
         max-width: 98vw;
         height: auto;
         image-rendering: pixelated;
@@ -60,7 +59,7 @@
         display: block;
       }
       .bottom-row {
-        width: 896px;
+        width: 960px;
         max-width: 98vw;
         display: flex;
         justify-content: space-between;
@@ -70,10 +69,10 @@
       }
       .roster { display: flex; gap: 8px; flex-wrap: wrap; }
       button.char-btn {
-        background: #211b24;
-        color: #d9cbb8;
-        border: 1px solid #3c3242;
-        border-radius: 5px;
+        background: #14161c;
+        color: #c8bfb6;
+        border: 1px solid #2b2d36;
+        border-radius: 4px;
         padding: 6px 11px;
         font-family: inherit;
         font-size: 12px;
@@ -82,35 +81,35 @@
         align-items: center;
         gap: 6px;
       }
-      button.char-btn:hover { border-color: #d99f48; }
+      button.char-btn:hover { border-color: #d96b38; }
       button.char-btn.active {
-        background: #33241c;
-        border-color: #f4c974;
-        color: #fff2d6;
+        background: #241714;
+        border-color: #f08a4b;
+        color: #ffe3cc;
       }
       .inspector {
         display: flex;
         align-items: center;
         gap: 10px;
-        background: #1c1720;
-        border: 1px solid #342b38;
-        border-radius: 5px;
-        padding: 6px 12px;
+        background: #101217;
+        border: 1px solid #242329;
+        border-radius: 4px;
+        padding: 6px 10px;
       }
       canvas#closeup {
-        width: 224px;
-        height: 64px;
+        width: 240px;
+        height: 76px;
         image-rendering: pixelated;
         image-rendering: crisp-edges;
       }
-      .hint { font-size: 11px; color: #9c8f88; }
+      .hint { font-size: 11px; color: #7e7775; }
       kbd {
-        background: #2b2330;
-        border: 1px solid #473b4f;
+        background: #1c1e26;
+        border: 1px solid #353742;
         border-radius: 3px;
         padding: 1px 4px;
         font-size: 10px;
-        color: #f5ebd9;
+        color: #efe6dc;
       }
     </style>
   </head>
@@ -118,26 +117,27 @@
     <header>
       <div class="brand">
         <h1>MUNACRA · CHARACTER STUDIO</h1>
-        <span class="sub">Blood WASM movement · 18×22 Eastward-style pixel crew</span>
+        <span class="sub">Blood WASM · Tall rim-lit silhouettes · 2.5D atmospheric lighting</span>
       </div>
       <div class="controls-top">
-        <button id="btn-follow" class="pill">Follow: ON</button>
-        <button id="btn-light" class="pill">Lighting: DAY (T)</button>
+        <button id="btn-rain" class="pill">Rain: ON (R)</button>
+        <button id="btn-follow" class="pill">Follow: ON (F)</button>
+        <button id="btn-light" class="pill">Mood: SODIUM DUSK (T)</button>
       </div>
     </header>
 
     <div class="stage">
-      <canvas id="game" width="224" height="126"></canvas>
+      <canvas id="game" width="320" height="154"></canvas>
     </div>
 
     <div class="bottom-row">
       <div class="roster" id="roster"></div>
       <div class="inspector">
-        <canvas id="closeup" width="112" height="32"></canvas>
+        <canvas id="closeup" width="120" height="38"></canvas>
       </div>
     </div>
     <div class="hint" id="hud">
-      Move: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrows</kbd> · Switch character: <kbd>1</kbd>–<kbd>4</kbd> · Toggle Day/Dusk/Night: <kbd>T</kbd>
+      Move: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrows</kbd> · Switch: <kbd>1</kbd>–<kbd>4</kbd> · Rain: <kbd>R</kbd> · Mood: <kbd>T</kbd>
     </div>
 
     <script type="module" src="/main.js"></script>
