@@ -3,19 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>munacra — mobile frontier rig</title>
+    <title>munacra — character studio</title>
     <style>
       * { box-sizing: border-box; margin: 0; padding: 0; }
       body {
-        background: #0b0d12;
-        color: #e6edf3;
+        background: #141117;
+        color: #efe6d8;
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         min-height: 100vh;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 10px;
+        gap: 12px;
         padding: 16px;
         user-select: none;
       }
@@ -23,113 +23,123 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        width: 960px;
+        width: 896px;
         max-width: 98vw;
-        gap: 12px;
       }
-      .title-group { display: flex; align-items: baseline; gap: 10px; }
-      h1 { font-size: 15px; font-weight: 700; letter-spacing: 0.08em; color: #f6bd60; }
-      .sub { font-size: 11px; color: #7d8590; }
-      .stats {
-        display: flex;
-        gap: 14px;
-        font-size: 12px;
-        align-items: center;
-      }
+      .brand { display: flex; align-items: baseline; gap: 10px; }
+      h1 { font-size: 15px; font-weight: 700; letter-spacing: 0.08em; color: #f4c974; }
+      .sub { font-size: 11px; color: #9c8f88; }
+      .controls-top { display: flex; gap: 8px; align-items: center; }
       .pill {
-        background: #161b22;
-        border: 1px solid #2b313b;
+        background: #211b24;
+        border: 1px solid #3c3242;
         border-radius: 4px;
-        padding: 3px 8px;
-        color: #c9d1d9;
+        padding: 4px 9px;
+        font-size: 12px;
+        color: #e6dac8;
+        cursor: pointer;
+        font-family: inherit;
       }
-      .pill.night { border-color: #6b2d3e; color: #ff8fa3; background: #1e1219; }
-      .pill.dusk { border-color: #8a5022; color: #f6bd60; background: #211810; }
-      .pill.day { border-color: #2c5238; color: #8ce99a; background: #122017; }
+      .pill:hover { border-color: #f4c974; }
+      .pill.night { border-color: #7d3c4a; color: #ff9eb5; background: #261620; }
+      .pill.dusk { border-color: #9e6234; color: #f4c974; background: #2b1d15; }
       .stage {
-        border: 2px solid #242a34;
+        border: 2px solid #342b38;
         border-radius: 6px;
         overflow: hidden;
-        box-shadow: 0 22px 60px rgba(0, 0, 0, 0.7);
-        background: #080a0f;
+        box-shadow: 0 22px 56px rgba(0, 0, 0, 0.65);
         line-height: 0;
-        position: relative;
       }
-      canvas {
-        width: 960px;
-        height: 672px;
+      canvas#game {
+        width: 896px;
+        height: 504px;
         max-width: 98vw;
         height: auto;
         image-rendering: pixelated;
         image-rendering: crisp-edges;
         display: block;
-        cursor: crosshair;
       }
-      .toolbar {
-        width: 960px;
+      .bottom-row {
+        width: 896px;
         max-width: 98vw;
         display: flex;
-        align-items: center;
         justify-content: space-between;
-        gap: 8px;
+        align-items: center;
+        gap: 12px;
         flex-wrap: wrap;
       }
-      .tools { display: flex; gap: 6px; flex-wrap: wrap; }
-      button.tool {
-        background: #161b22;
-        color: #c9d1d9;
-        border: 1px solid #30363d;
-        border-radius: 4px;
-        padding: 5px 10px;
+      .roster { display: flex; gap: 8px; flex-wrap: wrap; }
+      button.char-btn {
+        background: #211b24;
+        color: #d9cbb8;
+        border: 1px solid #3c3242;
+        border-radius: 5px;
+        padding: 6px 11px;
         font-family: inherit;
         font-size: 12px;
         cursor: pointer;
-        transition: border-color 0.1s, background 0.1s;
+        display: flex;
+        align-items: center;
+        gap: 6px;
       }
-      button.tool:hover { border-color: #58a6ff; }
-      button.tool.active {
-        background: #2b2214;
-        border-color: #f6bd60;
-        color: #ffe3a3;
+      button.char-btn:hover { border-color: #d99f48; }
+      button.char-btn.active {
+        background: #33241c;
+        border-color: #f4c974;
+        color: #fff2d6;
       }
-      .hint { font-size: 11px; color: #8b949e; }
+      .inspector {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: #1c1720;
+        border: 1px solid #342b38;
+        border-radius: 5px;
+        padding: 6px 12px;
+      }
+      canvas#closeup {
+        width: 224px;
+        height: 64px;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+      }
+      .hint { font-size: 11px; color: #9c8f88; }
       kbd {
-        background: #1c2128;
-        border: 1px solid #30363d;
+        background: #2b2330;
+        border: 1px solid #473b4f;
         border-radius: 3px;
         padding: 1px 4px;
         font-size: 10px;
-        color: #e6edf3;
+        color: #f5ebd9;
       }
     </style>
   </head>
   <body>
     <header>
-      <div class="title-group">
-        <h1>MUNACRA</h1>
-        <span class="sub">Blood 0.0.28 → WASM · Mobile Base Sim</span>
+      <div class="brand">
+        <h1>MUNACRA · CHARACTER STUDIO</h1>
+        <span class="sub">Blood WASM movement · 18×22 Eastward-style pixel crew</span>
       </div>
-      <div class="stats">
-        <span id="phase-pill" class="pill day">DAY 1</span>
-        <span id="salvage-pill" class="pill">Salvage: 14</span>
-        <span id="core-pill" class="pill">Core: 100%</span>
-        <span id="nav-pill" class="pill">Cruising</span>
+      <div class="controls-top">
+        <button id="btn-follow" class="pill">Follow: ON</button>
+        <button id="btn-light" class="pill">Lighting: DAY (T)</button>
       </div>
     </header>
+
     <div class="stage">
-      <canvas id="game" width="320" height="224"></canvas>
+      <canvas id="game" width="224" height="126"></canvas>
     </div>
-    <div class="toolbar">
-      <div class="tools">
-        <button class="tool active" data-build="1"><kbd>1</kbd> Deck (2)</button>
-        <button class="tool" data-build="3"><kbd>2</kbd> Wall (2)</button>
-        <button class="tool" data-build="4"><kbd>3</kbd> Lamp (3)</button>
-        <button class="tool" data-build="5"><kbd>4</kbd> Turret (5)</button>
-        <button class="tool" id="btn-anchor"><kbd>Space</kbd> Anchor</button>
-        <button class="tool" id="btn-skip"><kbd>T</kbd> Skip to Dusk/Night</button>
+
+    <div class="bottom-row">
+      <div class="roster" id="roster"></div>
+      <div class="inspector">
+        <canvas id="closeup" width="112" height="32"></canvas>
       </div>
-      <div class="hint" id="hud">WASD/Arrows move · Click tile to build</div>
     </div>
+    <div class="hint" id="hud">
+      Move: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrows</kbd> · Switch character: <kbd>1</kbd>–<kbd>4</kbd> · Toggle Day/Dusk/Night: <kbd>T</kbd>
+    </div>
+
     <script type="module" src="/main.js"></script>
   </body>
 </html>
