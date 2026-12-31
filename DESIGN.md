@@ -6,6 +6,8 @@
 - **Cozy-Inside / Scary-Outside Day-Night Loop:**
   - **Day:** Bright, peaceful, active — expand the deck, upgrade structures, collect drifting salvage, and interact with your crew.
   - **Night:** Pitch-black danger closes in outside your hull as glowing-eyed stalkers emerge from the void. Inside your walled, lit mobile base, warm amber light pools from the Core Reactor and lamps keep the crew safe and cozy while perimeter turrets hold the line.
+- **Art Direction (Top-Down / 3/4 Camera + Painterly Atmospheric Pixel Art):**
+  - Keep the **top-down / 3/4 simulation camera** (RimWorld / Factorio readability) while using a **moody, painterly, low-saturation pixel-art palette** (inspired by *Kingdom Two Crowns*): weathered dark stone/iron, warm timber, muted slate-violet skies/mist, and dark reflective water/expanse beneath the hovering rig so warm amber hearth/lantern light and shimmering reflections pop dramatically against the dark.
 
 ## Core Principles
 
