@@ -1,6 +1,11 @@
 # Munacra Design
 
-**Munacra** is an agent-first 2D game engine in [Blood](https://github.com/anomalyco/blood) targeting simulation-heavy 2D games: colony builders (*RimWorld*), factory/automation games (*Factorio*), and side-scrolling strategy/defense (*Kingdom Two Crowns*).
+**Munacra** is an agent-first 2D game engine in [Blood](https://github.com/anomalyco/blood) built for a **mobile-base colony management & tower-defense** game:
+
+- **Mobile Base (Caravan / Raft / Frontier Crawler):** Your colony lives on a modular, expandable moving rig drifting across an untamed frontier. Expand the hull tile-by-tile, anchor or cruise to harvest passing salvage, and wire up power, lamps, walls, and turrets.
+- **Cozy-Inside / Scary-Outside Day-Night Loop:**
+  - **Day:** Bright, peaceful, active — expand the deck, upgrade structures, collect drifting salvage, and interact with your crew.
+  - **Night:** Pitch-black danger closes in outside your hull as glowing-eyed stalkers emerge from the void. Inside your walled, lit mobile base, warm amber light pools from the Core Reactor and lamps keep the crew safe and cozy while perimeter turrets hold the line.
 
 ## Core Principles
 

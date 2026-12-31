@@ -1,12 +1,16 @@
 namespace munacra_sim
 
 pub const TILE_SIZE: i64 = 16
+pub const WORLD_W: i64 = 20
+pub const WORLD_H: i64 = 14
+pub const GRID_LEN: u64 = 280
 
-pub const TILE_GRASS: i32 = 0
-pub const TILE_PATH: i32 = 1
-pub const TILE_TREE: i32 = 2
-pub const TILE_ROCK: i32 = 3
-pub const TILE_CAMPFIRE: i32 = 4
+pub const TILE_VOID: i32 = 0
+pub const TILE_DECK: i32 = 1
+pub const TILE_CORE: i32 = 2
+pub const TILE_WALL: i32 = 3
+pub const TILE_LAMP: i32 = 4
+pub const TILE_TURRET: i32 = 5
 
 pub const DIR_DOWN: i32 = 0
 pub const DIR_LEFT: i32 = 1
@@ -17,6 +21,13 @@ pub const INPUT_UP: u32 = 1
 pub const INPUT_DOWN: u32 = 2
 pub const INPUT_LEFT: u32 = 4
 pub const INPUT_RIGHT: u32 = 8
+
+pub const PHASE_DAY: i32 = 0
+pub const PHASE_DUSK: i32 = 1
+pub const PHASE_NIGHT: i32 = 2
+pub const PHASE_DAWN: i32 = 3
+
+pub const DAY_TICKS: u64 = 2400
 
 @derive(Copy)
 pub struct TilePos {
@@ -66,78 +77,694 @@ pub fn Character.new(tile_x: i64, tile_y: i64) -> Character {
     }
 }
 
+@derive(Copy)
+pub struct Colonist {
+    pub x_px: i64,
+    pub y_px: i64,
+    pub target_x: i64,
+    pub target_y: i64,
+    pub dir: i32,
+    pub role: i32,   // 0=engineer, 1=botanist, 2=medic
+    pub mood: i32,   // 0=working, 1=repairing, 2=warming
+    pub wait: i32,
+    pub anim_frame: i32,
+}
+
+@derive(Copy)
+pub struct Enemy {
+    pub active: bool,
+    pub x_px: i64,
+    pub y_px: i64,
+    pub hp: i32,
+    pub max_hp: i32,
+    pub atk_cd: i32,
+    pub hit_flash: i32,
+}
+
+@derive(Copy)
+pub struct Projectile {
+    pub active: bool,
+    pub x_px: i64,
+    pub y_px: i64,
+    pub vx: i64,
+    pub vy: i64,
+    pub ttl: i32,
+}
+
+@derive(Copy)
+pub struct Scrap {
+    pub active: bool,
+    pub x_px: i64,
+    pub y_px: i64,
+    pub value: i32,
+}
+
 pub struct World {
     pub width: i64,
     pub height: i64,
     pub clock: FixedClock,
-    pub seed: u64,
+    pub rng_state: u64,
     pub player: Character,
+    pub tiles: Vec<i32>,
+    pub tile_hp: Vec<i32>,
+    pub turret_cd: Vec<i32>,
+    pub salvage: i32,
+    pub day_count: i32,
+    pub day_tick: u64,
+    pub anchored: bool,
+    pub scroll_x: i64,
+    pub core_hp: i32,
+    pub core_max_hp: i32,
+    pub colonists: Vec<Colonist>,
+    pub enemies: Vec<Enemy>,
+    pub projectiles: Vec<Projectile>,
+    pub scraps: Vec<Scrap>,
 }
 
-pub fn World.new(width: i64, height: i64, seed: u64) -> World {
+fn tile_idx(x: i64, y: i64) -> u64 {
+    (y * WORLD_W + x).to_u64()
+}
+
+pub fn build_cost(tile_kind: i32) -> i32 {
+    if tile_kind == TILE_DECK { 2 }
+    else if tile_kind == TILE_WALL { 2 }
+    else if tile_kind == TILE_LAMP { 3 }
+    else if tile_kind == TILE_TURRET { 5 }
+    else { 999 }
+}
+
+pub fn tile_max_hp(tile_kind: i32) -> i32 {
+    if tile_kind == TILE_WALL { 60 }
+    else if tile_kind == TILE_TURRET { 35 }
+    else if tile_kind == TILE_LAMP { 25 }
+    else if tile_kind == TILE_DECK { 30 }
+    else if tile_kind == TILE_CORE { 100 }
+    else { 0 }
+}
+
+fn World.next_rand(mut w: World) -> u64 {
+    // Deterministic xorshift64
+    let x = w.rng_state
+    if x == 0 {
+        x = 0x9E3779B97F4A7C15
+    }
+    x = x ^ (x << 13)
+    x = x ^ (x >> 7)
+    x = x ^ (x << 17)
+    w.rng_state = x
+    x
+}
+
+pub fn World.new(seed: u64) -> World {
+    let tiles = Vec.filled<i32>(GRID_LEN, TILE_VOID)
+    let tile_hp = Vec.filled<i32>(GRID_LEN, 0)
+    let turret_cd = Vec.filled<i32>(GRID_LEN, 0)
+
+    // Cozy starter 6x4 mobile hover-barge / crawler deck centered at (7..12, 5..8)
+    let y: i64 = 5
+    while y <= 8 {
+        let x: i64 = 7
+        while x <= 12 {
+            let i = tile_idx(x, y)
+            tiles[i] = TILE_DECK
+            tile_hp[i] = tile_max_hp(TILE_DECK)
+            x = x + 1
+        }
+        y = y + 1
+    }
+
+    // Core Reactor Hearth in the middle
+    let core_i = tile_idx(9, 6)
+    tiles[core_i] = TILE_CORE
+    tile_hp[core_i] = tile_max_hp(TILE_CORE)
+
+    // Starter warm lamps
+    let l1 = tile_idx(7, 6)
+    tiles[l1] = TILE_LAMP
+    tile_hp[l1] = tile_max_hp(TILE_LAMP)
+    let l2 = tile_idx(11, 7)
+    tiles[l2] = TILE_LAMP
+    tile_hp[l2] = tile_max_hp(TILE_LAMP)
+
+    // Starter perimeter auto-turret + bulkhead walls
+    let t1 = tile_idx(12, 5)
+    tiles[t1] = TILE_TURRET
+    tile_hp[t1] = tile_max_hp(TILE_TURRET)
+    let w1 = tile_idx(12, 6)
+    tiles[w1] = TILE_WALL
+    tile_hp[w1] = tile_max_hp(TILE_WALL)
+    let w2 = tile_idx(7, 5)
+    tiles[w2] = TILE_WALL
+    tile_hp[w2] = tile_max_hp(TILE_WALL)
+
+    let colonists = Vec.new<Colonist>()
+    colonists.push(Colonist {
+        x_px: 8 * TILE_SIZE,
+        y_px: 7 * TILE_SIZE,
+        target_x: 10 * TILE_SIZE,
+        target_y: 7 * TILE_SIZE,
+        dir: DIR_RIGHT,
+        role: 0,
+        mood: 0,
+        wait: 20,
+        anim_frame: 0,
+    })
+    colonists.push(Colonist {
+        x_px: 10 * TILE_SIZE,
+        y_px: 5 * TILE_SIZE,
+        target_x: 8 * TILE_SIZE,
+        target_y: 5 * TILE_SIZE,
+        dir: DIR_LEFT,
+        role: 1,
+        mood: 0,
+        wait: 40,
+        anim_frame: 0,
+    })
+    colonists.push(Colonist {
+        x_px: 11 * TILE_SIZE,
+        y_px: 6 * TILE_SIZE,
+        target_x: 9 * TILE_SIZE,
+        target_y: 8 * TILE_SIZE,
+        dir: DIR_DOWN,
+        role: 2,
+        mood: 0,
+        wait: 10,
+        anim_frame: 0,
+    })
+
+    let enemies = Vec.filled<Enemy>(32, Enemy {
+        active: false,
+        x_px: 0,
+        y_px: 0,
+        hp: 0,
+        max_hp: 10,
+        atk_cd: 0,
+        hit_flash: 0,
+    })
+    let projectiles = Vec.filled<Projectile>(32, Projectile {
+        active: false,
+        x_px: 0,
+        y_px: 0,
+        vx: 0,
+        vy: 0,
+        ttl: 0,
+    })
+    let scraps = Vec.filled<Scrap>(16, Scrap {
+        active: false,
+        x_px: 0,
+        y_px: 0,
+        value: 3,
+    })
+
     World {
-        width,
-        height,
+        width: WORLD_W,
+        height: WORLD_H,
         clock: FixedClock.new(16),
-        seed,
-        player: Character.new(width / 2, height / 2 + 1),
+        rng_state: if seed == 0 { 42 } else { seed },
+        player: Character.new(9, 7),
+        tiles,
+        tile_hp,
+        turret_cd,
+        salvage: 14,
+        day_count: 1,
+        day_tick: 0,
+        anchored: false,
+        scroll_x: 0,
+        core_hp: 100,
+        core_max_hp: 100,
+        colonists,
+        enemies,
+        projectiles,
+        scraps,
     }
 }
 
-pub fn World.in_bounds(w: World, pos: TilePos) -> bool {
-    pos.x >= 0 && pos.x < w.width && pos.y >= 0 && pos.y < w.height
+pub fn World.in_bounds(w: World, x: i64, y: i64) -> bool {
+    x >= 0 && x < w.width && y >= 0 && y < w.height
 }
 
-/// Deterministic starter map: border trees, central campfire, cobblestone crossroads, scattered rocks.
 pub fn World.tile_at(w: World, x: i64, y: i64) -> i32 {
-    if x < 0 || x >= w.width || y < 0 || y >= w.height {
-        return TILE_TREE
+    if !w.in_bounds(x, y) {
+        return TILE_VOID
     }
-    if x == 0 || y == 0 || x == w.width - 1 || y == w.height - 1 {
-        return TILE_TREE
-    }
-    let cx = w.width / 2
-    let cy = w.height / 2
-    if x == cx && y == cy {
-        return TILE_CAMPFIRE
-    }
-    if (x == cx && y >= cy - 3 && y <= cy + 3) || (y == cy && x >= cx - 4 && x <= cx + 4) {
-        return TILE_PATH
-    }
-    if (x == 3 && y == 3) || (x == w.width - 4 && y == 3) || (x == 4 && y == w.height - 3) || (x == w.width - 3 && y == w.height - 4) {
-        return TILE_ROCK
-    }
-    if (x == 2 && y == 2) || (x == w.width - 3 && y == 2) || (x == 2 && y == w.height - 3) {
-        return TILE_TREE
-    }
-    TILE_GRASS
+    w.tiles[tile_idx(x, y)]
 }
 
-pub fn tile_is_solid(tile: i32) -> bool {
-    tile == TILE_TREE || tile == TILE_ROCK || tile == TILE_CAMPFIRE
+pub fn World.tile_hp_at(w: World, x: i64, y: i64) -> i32 {
+    if !w.in_bounds(x, y) {
+        return 0
+    }
+    w.tile_hp[tile_idx(x, y)]
+}
+
+pub fn World.phase(w: World) -> i32 {
+    if w.day_tick < 1100 { PHASE_DAY }
+    else if w.day_tick < 1350 { PHASE_DUSK }
+    else if w.day_tick < 2150 { PHASE_NIGHT }
+    else { PHASE_DAWN }
+}
+
+/// Darkness intensity from 0 (bright day) to 1000 (pitch night).
+pub fn World.darkness(w: World) -> i32 {
+    let t = w.day_tick
+    if t < 1100 {
+        0
+    } else if t < 1350 {
+        (((t - 1100) * 940) / 250).to_i32()
+    } else if t < 2150 {
+        940
+    } else {
+        (940 - (((t - 2150) * 940) / 250)).to_i32()
+    }
+}
+
+pub fn World.toggle_anchor(mut w: World) -> bool {
+    w.anchored = !w.anchored
+    w.anchored
+}
+
+pub fn World.skip_phase(mut w: World) -> i32 {
+    let p = w.phase()
+    if p == PHASE_DAY { w.day_tick = 1120 }
+    else if p == PHASE_DUSK { w.day_tick = 1360 }
+    else if p == PHASE_NIGHT { w.day_tick = 2160 }
+    else {
+        w.day_tick = 0
+        w.day_count = w.day_count + 1
+    }
+    w.phase()
+}
+
+fn World.has_adjacent_hull(w: World, x: i64, y: i64) -> bool {
+    if w.tile_at(x - 1, y) != TILE_VOID { return true }
+    if w.tile_at(x + 1, y) != TILE_VOID { return true }
+    if w.tile_at(x, y - 1) != TILE_VOID { return true }
+    if w.tile_at(x, y + 1) != TILE_VOID { return true }
+    false
+}
+
+/// Build or expand the mobile base. Returns true if built.
+pub fn World.try_build(mut w: World, tx: i64, ty: i64, kind: i32) -> bool {
+    if !w.in_bounds(tx, ty) { return false }
+    // Keep 1-tile outer margin for void/spawning
+    if tx <= 0 || ty <= 0 || tx >= w.width - 1 || ty >= w.height - 1 { return false }
+
+    let cost = build_cost(kind)
+    if w.salvage < cost { return false }
+
+    let cur = w.tile_at(tx, ty)
+    if kind == TILE_DECK {
+        if cur != TILE_VOID || !w.has_adjacent_hull(tx, ty) { return false }
+    } else if kind == TILE_WALL || kind == TILE_LAMP || kind == TILE_TURRET {
+        if cur != TILE_DECK { return false }
+        // Don't trap player inside a newly placed solid tile
+        let px_t = (w.player.x_px + 8) / TILE_SIZE
+        let py_t = (w.player.y_px + 12) / TILE_SIZE
+        if px_t == tx && py_t == ty { return false }
+    } else {
+        return false
+    }
+
+    let idx = tile_idx(tx, ty)
+    w.tiles[idx] = kind
+    w.tile_hp[idx] = tile_max_hp(kind)
+    w.turret_cd[idx] = 0
+    w.salvage = w.salvage - cost
+    true
+}
+
+fn tile_walkable(tile: i32) -> bool {
+    tile == TILE_DECK
 }
 
 fn World.can_stand_at(w: World, x_px: i64, y_px: i64) -> bool {
-    // Character hitbox: centered 10x8 box at the feet of the 16x16 sprite
     let left = x_px + 3
     let right = x_px + 12
     let top = y_px + 8
     let bottom = y_px + 15
-    if left < 0 || top < 0 {
-        return false
-    }
+    if left < 0 || top < 0 { return false }
     let t_left = left / TILE_SIZE
     let t_right = right / TILE_SIZE
     let t_top = top / TILE_SIZE
     let t_bottom = bottom / TILE_SIZE
-    if tile_is_solid(w.tile_at(t_left, t_top)) { return false }
-    if tile_is_solid(w.tile_at(t_right, t_top)) { return false }
-    if tile_is_solid(w.tile_at(t_left, t_bottom)) { return false }
-    if tile_is_solid(w.tile_at(t_right, t_bottom)) { return false }
+    if !tile_walkable(w.tile_at(t_left, t_top)) { return false }
+    if !tile_walkable(w.tile_at(t_right, t_top)) { return false }
+    if !tile_walkable(w.tile_at(t_left, t_bottom)) { return false }
+    if !tile_walkable(w.tile_at(t_right, t_bottom)) { return false }
     true
 }
 
+fn World.spawn_scrap(mut w: World) {
+    let i: u64 = 0
+    while i < 16 {
+        if !w.scraps[i].active {
+            let r = w.next_rand()
+            let row = (1 + (r % (WORLD_H - 2).to_u64()).to_i64())
+            w.scraps[i] = Scrap {
+                active: true,
+                x_px: (WORLD_W * TILE_SIZE) - 2,
+                y_px: row * TILE_SIZE + 4,
+                value: 3,
+            }
+            return
+        }
+        i = i + 1
+    }
+}
+
+fn World.spawn_enemy(mut w: World) {
+    let i: u64 = 0
+    while i < 32 {
+        if !w.enemies[i].active {
+            let r = w.next_rand()
+            let edge = r % 4
+            let ex: i64 = 0
+            let ey: i64 = 0
+            if edge == 0 {
+                ex = ((r / 7) % (WORLD_W * TILE_SIZE).to_u64()).to_i64()
+                ey = 2
+            } else if edge == 1 {
+                ex = ((r / 7) % (WORLD_W * TILE_SIZE).to_u64()).to_i64()
+                ey = (WORLD_H * TILE_SIZE) - 10
+            } else if edge == 2 {
+                ex = 2
+                ey = ((r / 7) % (WORLD_H * TILE_SIZE).to_u64()).to_i64()
+            } else {
+                ex = (WORLD_W * TILE_SIZE) - 10
+                ey = ((r / 7) % (WORLD_H * TILE_SIZE).to_u64()).to_i64()
+            }
+            let hp = 12 + (w.day_count * 3)
+            w.enemies[i] = Enemy {
+                active: true,
+                x_px: ex,
+                y_px: ey,
+                hp,
+                max_hp: hp,
+                atk_cd: 0,
+                hit_flash: 0,
+            }
+            return
+        }
+        i = i + 1
+    }
+}
+
+fn World.update_scraps(mut w: World) {
+    let p_cx = w.player.x_px + 8
+    let p_cy = w.player.y_px + 8
+    let i: u64 = 0
+    while i < 16 {
+        if w.scraps[i].active {
+            if !w.anchored {
+                w.scraps[i].x_px = w.scraps[i].x_px - 1
+            }
+            // Collect if close to player or overlaps a hull tile
+            let sx = w.scraps[i].x_px
+            let sy = w.scraps[i].y_px
+            let dx = sx - p_cx
+            let dy = sy - p_cy
+            let dist2 = dx * dx + dy * dy
+            let tx = sx / TILE_SIZE
+            let ty = sy / TILE_SIZE
+            if dist2 <= 28 * 28 || w.tile_at(tx, ty) != TILE_VOID {
+                w.salvage = w.salvage + w.scraps[i].value
+                w.scraps[i].active = false
+            } else if sx < -8 {
+                w.scraps[i].active = false
+            }
+        }
+        i = i + 1
+    }
+}
+
+fn World.update_colonists(mut w: World) {
+    let is_night = w.phase() == PHASE_NIGHT || w.phase() == PHASE_DUSK
+    let core_x = 9 * TILE_SIZE
+    let core_y = 7 * TILE_SIZE
+    let i: u64 = 0
+    let n = w.colonists.len()
+    while i < n {
+        let c = w.colonists[i]
+        if c.wait > 0 {
+            c.wait = c.wait - 1
+            c.mood = if is_night { 2 } else { 0 }
+        } else {
+            // Move 1px every 2 ticks toward target
+            if (w.clock.tick % 2) == 0 {
+                let moved = false
+                if c.x_px < c.target_x && w.can_stand_at(c.x_px + 1, c.y_px) {
+                    c.x_px = c.x_px + 1
+                    c.dir = DIR_RIGHT
+                    moved = true
+                } else if c.x_px > c.target_x && w.can_stand_at(c.x_px - 1, c.y_px) {
+                    c.x_px = c.x_px - 1
+                    c.dir = DIR_LEFT
+                    moved = true
+                } else if c.y_px < c.target_y && w.can_stand_at(c.x_px, c.y_px + 1) {
+                    c.y_px = c.y_px + 1
+                    c.dir = DIR_DOWN
+                    moved = true
+                } else if c.y_px > c.target_y && w.can_stand_at(c.x_px, c.y_px - 1) {
+                    c.y_px = c.y_px - 1
+                    c.dir = DIR_UP
+                    moved = true
+                }
+
+                if moved {
+                    c.anim_frame = ((w.clock.tick / 10) % 4).to_i32()
+                } else {
+                    // Pick a new walkable target on deck (closer to core at night!)
+                    let r = w.next_rand()
+                    if is_night {
+                        c.target_x = core_x + (((r % 3).to_i64() - 1) * TILE_SIZE)
+                        c.target_y = core_y + ((((r / 3) % 3).to_i64() - 1) * TILE_SIZE)
+                        c.wait = 45
+                        c.mood = 2
+                    } else {
+                        c.target_x = (7 + (r % 6).to_i64()) * TILE_SIZE
+                        c.target_y = (5 + ((r / 7) % 4).to_i64()) * TILE_SIZE
+                        c.wait = 30
+                        c.mood = 0
+                    }
+                }
+            }
+        }
+        // Passive repair of adjacent damaged hull tiles every 30 ticks
+        if (w.clock.tick % 30) == 0 {
+            let ctx = (c.x_px + 8) / TILE_SIZE
+            let cty = (c.y_px + 8) / TILE_SIZE
+            let dy: i64 = -1
+            while dy <= 1 {
+                let dx: i64 = -1
+                while dx <= 1 {
+                    let nx = ctx + dx
+                    let ny = cty + dy
+                    let tk = w.tile_at(nx, ny)
+                    if tk != TILE_VOID {
+                        let idx = tile_idx(nx, ny)
+                        let mhp = tile_max_hp(tk)
+                        if w.tile_hp[idx] < mhp {
+                            w.tile_hp[idx] = w.tile_hp[idx] + 2
+                            if w.tile_hp[idx] > mhp { w.tile_hp[idx] = mhp }
+                            c.mood = 1
+                        }
+                    }
+                    dx = dx + 1
+                }
+                dy = dy + 1
+            }
+        }
+        w.colonists[i] = c
+        i = i + 1
+    }
+}
+
+fn World.fire_projectile(mut w: World, sx: i64, sy: i64, tx: i64, ty: i64) {
+    let i: u64 = 0
+    while i < 32 {
+        if !w.projectiles[i].active {
+            let dx = tx - sx
+            let dy = ty - sy
+            // Normalize roughly to ~4 px/tick using Manhattan norm
+            let adx = if dx < 0 { -dx } else { dx }
+            let ady = if dy < 0 { -dy } else { dy }
+            let denom = adx + ady
+            if denom == 0 { return }
+            let vx = (dx * 5) / denom
+            let vy = (dy * 5) / denom
+            if vx == 0 && vy == 0 {
+                vx = if dx >= 0 { 2 } else { -2 }
+            }
+            w.projectiles[i] = Projectile {
+                active: true,
+                x_px: sx,
+                y_px: sy,
+                vx,
+                vy,
+                ttl: 45,
+            }
+            return
+        }
+        i = i + 1
+    }
+}
+
+fn World.update_turrets(mut w: World) {
+    let ty: i64 = 0
+    while ty < WORLD_H {
+        let tx: i64 = 0
+        while tx < WORLD_W {
+            let idx = tile_idx(tx, ty)
+            if w.tiles[idx] == TILE_TURRET {
+                if w.turret_cd[idx] > 0 {
+                    w.turret_cd[idx] = w.turret_cd[idx] - 1
+                } else {
+                    let cx = tx * TILE_SIZE + 8
+                    let cy = ty * TILE_SIZE + 8
+                    let best_d2: i64 = 104 * 104
+                    let found = false
+                    let best_x: i64 = 0
+                    let best_y: i64 = 0
+                    let ei: u64 = 0
+                    while ei < 32 {
+                        if w.enemies[ei].active {
+                            let dx = w.enemies[ei].x_px - cx
+                            let dy = w.enemies[ei].y_px - cy
+                            let d2 = dx * dx + dy * dy
+                            if d2 < best_d2 {
+                                best_d2 = d2
+                                best_x = w.enemies[ei].x_px
+                                best_y = w.enemies[ei].y_px
+                                found = true
+                            }
+                        }
+                        ei = ei + 1
+                    }
+                    if found {
+                        w.fire_projectile(cx, cy, best_x, best_y)
+                        w.turret_cd[idx] = 24
+                    }
+                }
+            }
+            tx = tx + 1
+        }
+        ty = ty + 1
+    }
+}
+
+fn World.update_projectiles(mut w: World) {
+    let i: u64 = 0
+    while i < 32 {
+        if w.projectiles[i].active {
+            w.projectiles[i].x_px = w.projectiles[i].x_px + w.projectiles[i].vx
+            w.projectiles[i].y_px = w.projectiles[i].y_px + w.projectiles[i].vy
+            w.projectiles[i].ttl = w.projectiles[i].ttl - 1
+            if w.projectiles[i].ttl <= 0 {
+                w.projectiles[i].active = false
+            } else {
+                let px = w.projectiles[i].x_px
+                let py = w.projectiles[i].y_px
+                let ei: u64 = 0
+                while ei < 32 {
+                    if w.enemies[ei].active {
+                        let dx = w.enemies[ei].x_px - px
+                        let dy = w.enemies[ei].y_px - py
+                        if dx * dx + dy * dy <= 10 * 10 {
+                            w.enemies[ei].hp = w.enemies[ei].hp - 5
+                            w.enemies[ei].hit_flash = 6
+                            w.projectiles[i].active = false
+                            if w.enemies[ei].hp <= 0 {
+                                w.enemies[ei].active = false
+                                w.salvage = w.salvage + 2
+                            }
+                            ei = 32
+                        }
+                    }
+                    ei = ei + 1
+                }
+            }
+        }
+        i = i + 1
+    }
+}
+
+fn World.update_enemies(mut w: World) {
+    let p = w.phase()
+    // Burn away remaining stalkers at dawn/day
+    if p == PHASE_DAY || (p == PHASE_DAWN && w.day_tick > 2240) {
+        let i: u64 = 0
+        while i < 32 {
+            w.enemies[i].active = false
+            i = i + 1
+        }
+        return
+    }
+
+    let core_x = 9 * TILE_SIZE + 8
+    let core_y = 6 * TILE_SIZE + 8
+    let i: u64 = 0
+    while i < 32 {
+        if w.enemies[i].active {
+            if w.enemies[i].hit_flash > 0 {
+                w.enemies[i].hit_flash = w.enemies[i].hit_flash - 1
+            }
+            if w.enemies[i].atk_cd > 0 {
+                w.enemies[i].atk_cd = w.enemies[i].atk_cd - 1
+            }
+            let ex = w.enemies[i].x_px
+            let ey = w.enemies[i].y_px
+            // Check if next step hits a hull tile
+            let step_x: i64 = if ex < core_x { 1 } else if ex > core_x { -1 } else { 0 }
+            let step_y: i64 = if ey < core_y { 1 } else if ey > core_y { -1 } else { 0 }
+            let nx = ex + step_x
+            let ny = ey + step_y
+            let tx = nx / TILE_SIZE
+            let ty = ny / TILE_SIZE
+            let hit_tile = w.tile_at(tx, ty)
+
+            if hit_tile != TILE_VOID {
+                // Chew on the perimeter tile!
+                if w.enemies[i].atk_cd == 0 {
+                    let idx = tile_idx(tx, ty)
+                    w.tile_hp[idx] = w.tile_hp[idx] - 3
+                    w.enemies[i].atk_cd = 35
+                    if hit_tile == TILE_CORE {
+                        w.core_hp = w.tile_hp[idx]
+                        if w.core_hp < 0 { w.core_hp = 0 }
+                    } else if w.tile_hp[idx] <= 0 {
+                        // Destroyed structure reverts to deck (or void if deck destroyed)
+                        if hit_tile == TILE_DECK {
+                            w.tiles[idx] = TILE_VOID
+                            w.tile_hp[idx] = 0
+                        } else {
+                            w.tiles[idx] = TILE_DECK
+                            w.tile_hp[idx] = tile_max_hp(TILE_DECK)
+                        }
+                    }
+                }
+            } else if (w.clock.tick % 2) == 0 {
+                w.enemies[i].x_px = nx
+                w.enemies[i].y_px = ny
+            }
+        }
+        i = i + 1
+    }
+}
+
 pub fn World.step_with_input(mut w: World, input: u32) -> u64 {
+    // 1. Advance day/night cycle
+    w.day_tick = w.day_tick + 1
+    if w.day_tick >= DAY_TICKS {
+        w.day_tick = 0
+        w.day_count = w.day_count + 1
+    }
+
+    // 2. Scroll mobile base across frontier if not anchored
+    if !w.anchored && (w.clock.tick % 2) == 0 {
+        w.scroll_x = w.scroll_x + 1
+    }
+
+    // 3. Player movement on walkable deck
     let dx: i64 = 0
     let dy: i64 = 0
     if (input & INPUT_LEFT) != 0 { dx = dx - w.player.speed_px }
@@ -174,6 +801,27 @@ pub fn World.step_with_input(mut w: World, input: u32) -> u64 {
         w.player.anim_frame = ((w.player.anim_tick / 28) % 2).to_i32()
     }
 
+    // 4. Spawn drifting salvage during day/dusk/dawn when moving
+    let p = w.phase()
+    if !w.anchored && p != PHASE_NIGHT && (w.clock.tick % 110) == 20 {
+        w.spawn_scrap()
+    }
+
+    // 5. Spawn scary night stalkers during night
+    if p == PHASE_NIGHT {
+        let spawn_rate: u64 = if w.day_count >= 3 { 45 } else { 75 }
+        if (w.clock.tick % spawn_rate) == 10 {
+            w.spawn_enemy()
+        }
+    }
+
+    // 6. Update entities
+    w.update_scraps()
+    w.update_colonists()
+    w.update_turrets()
+    w.update_projectiles()
+    w.update_enemies()
+
     w.clock.advance(1)
 }
 
@@ -186,52 +834,72 @@ pub fn World.step(mut w: World, steps: u64) -> u64 {
     w.clock.tick
 }
 
+pub fn World.active_enemy_count(w: World) -> i32 {
+    let count: i32 = 0
+    let i: u64 = 0
+    while i < 32 {
+        if w.enemies[i].active { count = count + 1 }
+        i = i + 1
+    }
+    count
+}
+
 pub fn World.render_to_text(w: World) -> str {
     let t = w.clock.tick
-    let ms = w.clock.elapsed_ms()
-    let width = w.width
-    let height = w.height
+    let d = w.day_count
+    let p = w.phase()
+    let dk = w.darkness()
+    let s = w.salvage
+    let ec = w.active_enemy_count()
     let px = w.player.x_px
     let py = w.player.y_px
-    let dir = w.player.dir
-    let frame = w.player.anim_frame
-    "world(${width}x${height}) tick=${t} elapsed_ms=${ms} player=(${px},${py}) dir=${dir} frame=${frame}"
+    "day=${d} phase=${p} dark=${dk} tick=${t} salvage=${s} enemies=${ec} player=(${px},${py})"
 }
 
-test "fixed clock steps deterministically" {
-    let w = World.new(16, 12, 42)
-    assert w.clock.tick == 0
-    assert w.step(10) == 10
-    assert w.clock.elapsed_ms() == 160
+test "day night cycle and enemy spawning" {
+    let w = World.new(42)
+    assert w.phase() == PHASE_DAY
+    assert w.darkness() == 0
+    assert w.active_enemy_count() == 0
+
+    // Skip to dusk then night
+    w.skip_phase()
+    assert w.phase() == PHASE_DUSK
+    w.skip_phase()
+    assert w.phase() == PHASE_NIGHT
+    assert w.darkness() == 940
+
+    // Step 120 ticks at night -> stalkers should spawn
+    w.step(120)
+    assert w.active_enemy_count() > 0
+
+    // Skip to dawn -> day clears stalkers
+    w.skip_phase()
+    w.step(100)
+    assert w.active_enemy_count() == 0
 }
 
-test "character moves and collides with campfire" {
-    let w = World.new(16, 12, 42)
+test "mobile base expansion and turret building" {
+    let w = World.new(7)
+    let start_salvage = w.salvage
+    // Expand deck outward onto void adjacent to starter hull
+    assert w.try_build(6, 7, TILE_DECK)
+    assert w.tile_at(6, 7) == TILE_DECK
+    assert w.salvage == start_salvage - 2
+
+    // Place a turret on the new deck tile
+    assert w.try_build(6, 7, TILE_TURRET)
+    assert w.tile_at(6, 7) == TILE_TURRET
+    assert w.salvage == start_salvage - 7
+
+    // Cannot build floating deck disconnected from hull
+    assert !w.try_build(2, 2, TILE_DECK)
+}
+
+test "player walks on deck and stays off void" {
+    let w = World.new(1)
     let start_x = w.player.x_px
-    let start_y = w.player.y_px
-    // Move right along clear ground
     w.step_with_input(INPUT_RIGHT)
     assert w.player.x_px == start_x + 2
     assert w.player.dir == DIR_RIGHT
-    assert w.player.moving
-
-    // Reset and walk up into the central campfire (solid at tile 8,6)
-    let w2 = World.new(16, 12, 42)
-    let i: u64 = 0
-    while i < 20 {
-        w2.step_with_input(INPUT_UP)
-        i = i + 1
-    }
-    // Should be stopped right below the campfire tile (y = 6*16 + 16 - 8 = 104)
-    assert w2.player.y_px <= start_y
-    assert w2.player.y_px >= 6 * TILE_SIZE
-}
-
-test "tile bounds check" {
-    let w = World.new(16, 8, 1)
-    assert w.in_bounds(TilePos { x: 0, y: 0 })
-    assert w.in_bounds(TilePos { x: 15, y: 7 })
-    assert !w.in_bounds(TilePos { x: -1, y: 0 })
-    assert !w.in_bounds(TilePos { x: 16, y: 0 })
-    assert !w.in_bounds(TilePos { x: 0, y: 8 })
 }

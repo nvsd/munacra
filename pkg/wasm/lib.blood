@@ -1,8 +1,8 @@
 namespace munacra_wasm
 
 @export("sim_create")
-pub fn sim_create(width: i32, height: i32, seed: u32) -> u64 {
-    let w = munacra_sim.World.new(width.to_i64(), height.to_i64(), seed.to_u64())
+pub fn sim_create(seed: u32) -> u64 {
+    let w = munacra_sim.World.new(seed.to_u64())
     match std.hot.try_box_new(move w) {
         .Ok(h) => h,
         .Err(_) => 0,
@@ -18,83 +18,210 @@ pub fn sim_step(handle: u64, input: u32) -> u32 {
     tick
 }
 
+@export("sim_build")
+pub fn sim_build(handle: u64, tx: i32, ty: i32, kind: i32) -> i32 {
+    let ok: i32 = 0
+    let _ = std.hot.try_with_box_mut(handle, |mut w: munacra_sim.World| {
+        ok = if w.try_build(tx.to_i64(), ty.to_i64(), kind) { 1 } else { 0 }
+    })
+    ok
+}
+
+@export("sim_toggle_anchor")
+pub fn sim_toggle_anchor(handle: u64) -> i32 {
+    let out: i32 = 0
+    let _ = std.hot.try_with_box_mut(handle, |mut w: munacra_sim.World| {
+        out = if w.toggle_anchor() { 1 } else { 0 }
+    })
+    out
+}
+
+@export("sim_skip_phase")
+pub fn sim_skip_phase(handle: u64) -> i32 {
+    let out: i32 = 0
+    let _ = std.hot.try_with_box_mut(handle, |mut w: munacra_sim.World| {
+        out = w.skip_phase()
+    })
+    out
+}
+
 @export("sim_get_x")
 pub fn sim_get_x(handle: u64) -> i32 {
     let out: i32 = 0
-    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| {
-        out = w.player.x_px.to_i32()
-    })
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| { out = w.player.x_px.to_i32() })
     out
 }
 
 @export("sim_get_y")
 pub fn sim_get_y(handle: u64) -> i32 {
     let out: i32 = 0
-    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| {
-        out = w.player.y_px.to_i32()
-    })
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| { out = w.player.y_px.to_i32() })
     out
 }
 
 @export("sim_get_dir")
 pub fn sim_get_dir(handle: u64) -> i32 {
     let out: i32 = 0
-    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| {
-        out = w.player.dir
-    })
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| { out = w.player.dir })
     out
 }
 
 @export("sim_get_frame")
 pub fn sim_get_frame(handle: u64) -> i32 {
     let out: i32 = 0
-    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| {
-        out = w.player.anim_frame
-    })
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| { out = w.player.anim_frame })
     out
 }
 
 @export("sim_is_moving")
 pub fn sim_is_moving(handle: u64) -> i32 {
     let out: i32 = 0
-    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| {
-        out = if w.player.moving { 1 } else { 0 }
-    })
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| { out = if w.player.moving { 1 } else { 0 } })
     out
 }
 
 @export("sim_get_tick")
 pub fn sim_get_tick(handle: u64) -> u32 {
     let out: u32 = 0
-    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| {
-        out = w.clock.tick.to_u32()
-    })
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| { out = w.clock.tick.to_u32() })
     out
 }
 
-@export("sim_get_width")
-pub fn sim_get_width(handle: u64) -> i32 {
+@export("sim_get_day")
+pub fn sim_get_day(handle: u64) -> i32 {
     let out: i32 = 0
-    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| {
-        out = w.width.to_i32()
-    })
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| { out = w.day_count })
     out
 }
 
-@export("sim_get_height")
-pub fn sim_get_height(handle: u64) -> i32 {
+@export("sim_get_phase")
+pub fn sim_get_phase(handle: u64) -> i32 {
     let out: i32 = 0
-    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| {
-        out = w.height.to_i32()
-    })
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| { out = w.phase() })
+    out
+}
+
+@export("sim_get_darkness")
+pub fn sim_get_darkness(handle: u64) -> i32 {
+    let out: i32 = 0
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| { out = w.darkness() })
+    out
+}
+
+@export("sim_get_salvage")
+pub fn sim_get_salvage(handle: u64) -> i32 {
+    let out: i32 = 0
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| { out = w.salvage })
+    out
+}
+
+@export("sim_get_anchored")
+pub fn sim_get_anchored(handle: u64) -> i32 {
+    let out: i32 = 0
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| { out = if w.anchored { 1 } else { 0 } })
+    out
+}
+
+@export("sim_get_scroll_x")
+pub fn sim_get_scroll_x(handle: u64) -> i32 {
+    let out: i32 = 0
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| { out = w.scroll_x.to_i32() })
+    out
+}
+
+@export("sim_get_core_hp")
+pub fn sim_get_core_hp(handle: u64) -> i32 {
+    let out: i32 = 0
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| { out = w.core_hp })
     out
 }
 
 @export("sim_get_tile")
 pub fn sim_get_tile(handle: u64, x: i32, y: i32) -> i32 {
     let out: i32 = 0
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| { out = w.tile_at(x.to_i64(), y.to_i64()) })
+    out
+}
+
+@export("sim_get_tile_hp")
+pub fn sim_get_tile_hp(handle: u64, x: i32, y: i32) -> i32 {
+    let out: i32 = 0
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| { out = w.tile_hp_at(x.to_i64(), y.to_i64()) })
+    out
+}
+
+// Colonists (3 crewmates)
+@export("sim_colonist_count")
+pub fn sim_colonist_count(handle: u64) -> i32 {
+    let out: i32 = 0
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| { out = w.colonists.len().to_i32() })
+    out
+}
+
+@export("sim_colonist_field")
+pub fn sim_colonist_field(handle: u64, idx: i32, field: i32) -> i32 {
+    let out: i32 = 0
     let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| {
-        out = w.tile_at(x.to_i64(), y.to_i64())
+        let i = idx.to_u64()
+        if i < w.colonists.len() {
+            let c = w.colonists[i]
+            out = if field == 0 { c.x_px.to_i32() }
+            else if field == 1 { c.y_px.to_i32() }
+            else if field == 2 { c.dir }
+            else if field == 3 { c.role }
+            else if field == 4 { c.mood }
+            else { c.anim_frame }
+        }
+    })
+    out
+}
+
+// Enemies (32 slots): field 0=active, 1=x, 2=y, 3=hp, 4=hit_flash
+@export("sim_enemy_field")
+pub fn sim_enemy_field(handle: u64, idx: i32, field: i32) -> i32 {
+    let out: i32 = 0
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| {
+        let i = idx.to_u64()
+        if i < 32 {
+            let e = w.enemies[i]
+            out = if field == 0 { if e.active { 1 } else { 0 } }
+            else if field == 1 { e.x_px.to_i32() }
+            else if field == 2 { e.y_px.to_i32() }
+            else if field == 3 { e.hp }
+            else { e.hit_flash }
+        }
+    })
+    out
+}
+
+// Projectiles (32 slots): field 0=active, 1=x, 2=y
+@export("sim_proj_field")
+pub fn sim_proj_field(handle: u64, idx: i32, field: i32) -> i32 {
+    let out: i32 = 0
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| {
+        let i = idx.to_u64()
+        if i < 32 {
+            let p = w.projectiles[i]
+            out = if field == 0 { if p.active { 1 } else { 0 } }
+            else if field == 1 { p.x_px.to_i32() }
+            else { p.y_px.to_i32() }
+        }
+    })
+    out
+}
+
+// Drifting salvage pods (16 slots): field 0=active, 1=x, 2=y
+@export("sim_scrap_field")
+pub fn sim_scrap_field(handle: u64, idx: i32, field: i32) -> i32 {
+    let out: i32 = 0
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| {
+        let i = idx.to_u64()
+        if i < 16 {
+            let s = w.scraps[i]
+            out = if field == 0 { if s.active { 1 } else { 0 } }
+            else if field == 1 { s.x_px.to_i32() }
+            else { s.y_px.to_i32() }
+        }
     })
     out
 }
