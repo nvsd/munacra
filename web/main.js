@@ -9,7 +9,6 @@ const cctx = closeup.getContext("2d");
 cctx.imageSmoothingEnabled = false;
 
 const rosterEl = document.getElementById("roster");
-const btnFollow = document.getElementById("btn-follow");
 const btnLight = document.getElementById("btn-light");
 const btnRain = document.getElementById("btn-rain");
 const hud = document.getElementById("hud");
@@ -17,7 +16,6 @@ const hud = document.getElementById("hud");
 const MOODS = ["SODIUM DUSK", "STORM NIGHT", "OVERCAST DAY"];
 let mood = 0;
 let activeCharIdx = 0;
-let followEnabled = true;
 let rainEnabled = true;
 
 // 2:1 Isometric grid dimensions (6x6 starter mobile rig deck)
@@ -66,7 +64,6 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "Digit3") selectChar(2);
   if (e.code === "Digit4") selectChar(3);
   if (e.code === "KeyT") cycleMood();
-  if (e.code === "KeyF") toggleFollow();
   if (e.code === "KeyR") toggleRain();
 });
 window.addEventListener("keyup", (e) => keys.delete(e.code));
@@ -75,17 +72,12 @@ function cycleMood() {
   mood = (mood + 1) % 3;
   btnLight.textContent = `Mood: ${MOODS[mood]} (T)`;
 }
-function toggleFollow() {
-  followEnabled = !followEnabled;
-  btnFollow.textContent = `Follow: ${followEnabled ? "ON" : "OFF"} (F)`;
-}
 function toggleRain() {
   rainEnabled = !rainEnabled;
   btnRain.textContent = `Rain: ${rainEnabled ? "ON" : "OFF"} (R)`;
 }
 
 btnLight.addEventListener("click", cycleMood);
-btnFollow.addEventListener("click", toggleFollow);
 btnRain.addEventListener("click", toggleRain);
 
 const charButtons = CHARACTERS.map((ch, idx) => {
@@ -275,21 +267,16 @@ async function boot() {
   const sim = instance.exports;
   const handle = sim.sim_create(42);
 
-  // Actors live in continuous isometric tile space (0..GRID, 0..GRID)
-  const actors = CHARACTERS.map((ch, idx) => ({
-    charIdx: idx,
-    wx: 1.5 + idx * 0.9,
-    wy: 3.8 + (idx % 2) * 0.5,
+  // Single character on the isometric deck
+  const actor = {
+    wx: 2.5,
+    wy: 4.0,
     dir: 2,
     moving: false,
     frame: 0,
-  }));
+  };
 
-  const trail = [];
-
-  function stepActors(tick) {
-    const leader = actors[activeCharIdx];
-    // Screen-aligned WASD mapped cleanly into isometric axes!
+  function stepActor(tick) {
     let sx = 0;
     let sy = 0;
     if (keys.has("KeyA") || keys.has("ArrowLeft")) sx -= 1;
@@ -297,54 +284,22 @@ async function boot() {
     if (keys.has("KeyW") || keys.has("ArrowUp")) sy -= 1;
     if (keys.has("KeyS") || keys.has("ArrowDown")) sy += 1;
 
-    // Convert screen vector to iso world delta
     const speed = 0.055;
     const dwx = (sx + sy) * speed;
     const dwy = (sy - sx) * speed;
 
-    if (sx < 0) leader.dir = 1;
-    else if (sx > 0) leader.dir = 2;
-    else if (sy < 0) leader.dir = 3;
-    else if (sy > 0) leader.dir = 0;
+    if (sx < 0) actor.dir = 1;
+    else if (sx > 0) actor.dir = 2;
+    else if (sy < 0) actor.dir = 3;
+    else if (sy > 0) actor.dir = 0;
 
-    leader.moving = sx !== 0 || sy !== 0;
-    if (leader.moving) {
-      leader.wx = Math.max(0.35, Math.min(GRID - 0.35, leader.wx + dwx));
-      leader.wy = Math.max(0.35, Math.min(GRID - 0.35, leader.wy + dwy));
-      leader.frame = Math.floor(tick / 6) % 4;
-      trail.unshift({ wx: leader.wx, wy: leader.wy, dir: leader.dir });
-      if (trail.length > 100) trail.pop();
+    actor.moving = sx !== 0 || sy !== 0;
+    if (actor.moving) {
+      actor.wx = Math.max(0.35, Math.min(GRID - 0.35, actor.wx + dwx));
+      actor.wy = Math.max(0.35, Math.min(GRID - 0.35, actor.wy + dwy));
+      actor.frame = Math.floor(tick / 6) % 4;
     } else {
-      leader.frame = 0;
-    }
-
-    let slot = 1;
-    for (let i = 0; i < actors.length; i++) {
-      if (i === activeCharIdx) continue;
-      const a = actors[i];
-      if (followEnabled && trail.length > slot * 14) {
-        const target = trail[slot * 14];
-        const adx = target.wx - a.wx;
-        const ady = target.wy - a.wy;
-        const dist = Math.hypot(adx, ady);
-        a.moving = dist > 0.06;
-        if (a.moving) {
-          a.wx += (adx / dist) * Math.min(speed * 1.15, dist);
-          a.wy += (ady / dist) * Math.min(speed * 1.15, dist);
-          // Determine screen-space facing
-          const screenDx = adx - ady;
-          const screenDy = adx + ady;
-          if (Math.abs(screenDx) >= Math.abs(screenDy)) a.dir = screenDx < 0 ? 1 : 2;
-          else a.dir = screenDy < 0 ? 3 : 0;
-          a.frame = Math.floor((tick + slot * 4) / 6) % 4;
-        } else {
-          a.frame = 0;
-        }
-      } else {
-        a.moving = false;
-        a.frame = 0;
-      }
-      slot++;
+      actor.frame = 0;
     }
   }
 
@@ -389,16 +344,16 @@ async function boot() {
     ctx.fillStyle = bloom;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Depth-sort hearth + all 4 tall characters by isometric depth (wx + wy)
+    // Depth-sort hearth + single character by isometric depth (wx + wy)
     const drawables = [
       { depth: 2.5 + 2.5, draw: () => drawIsoHearth(2, 2, tick) },
-      ...actors.map((a) => ({
-        depth: a.wx + a.wy,
+      {
+        depth: actor.wx + actor.wy,
         draw: () => {
-          const { sx, sy } = worldToIso(a.wx, a.wy);
-          drawPixelCharacter(ctx, CHARACTERS[a.charIdx], sx - 9, sy - 26, a.dir, a.frame, a.moving, 1, true);
+          const { sx, sy } = worldToIso(actor.wx, actor.wy);
+          drawPixelCharacter(ctx, CHARACTERS[activeCharIdx], sx - 9, sy - 26, actor.dir, actor.frame, actor.moving, 1, true);
         },
-      })),
+      },
     ];
     drawables.sort((a, b) => a.depth - b.depth);
     for (const d of drawables) d.draw();
@@ -418,7 +373,7 @@ async function boot() {
     let tick = sim.sim_get_tick(handle) >>> 0;
     while (acc >= 16) {
       tick = sim.sim_step(handle, 0) >>> 0;
-      stepActors(tick);
+      stepActor(tick);
       acc -= 16;
     }
     render(tick);
