@@ -20,6 +20,41 @@ let activeCharIdx = 0;
 let followEnabled = true;
 let rainEnabled = true;
 
+// 2:1 Isometric grid dimensions (6x6 starter mobile rig deck)
+const GRID = 6;
+const ISO_W = 32;
+const ISO_H = 16;
+const SLAB_H = 8;
+const ORIGIN_X = Math.floor(canvas.width / 2);
+const ORIGIN_Y = 46;
+
+function worldToIso(wx, wy) {
+  return {
+    sx: ORIGIN_X + (wx - wy) * (ISO_W / 2),
+    sy: ORIGIN_Y + (wx + wy) * (ISO_H / 2),
+  };
+}
+
+function screenToWorld(sx, sy) {
+  const dx = sx - ORIGIN_X;
+  const dy = sy - ORIGIN_Y;
+  const wx = (dx / (ISO_W / 2) + dy / (ISO_H / 2)) / 2;
+  const wy = (dy / (ISO_H / 2) - dx / (ISO_W / 2)) / 2;
+  return { wx, wy };
+}
+
+let hoverCell = null;
+canvas.addEventListener("mousemove", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const sx = ((e.clientX - rect.left) / rect.width) * canvas.width;
+  const sy = ((e.clientY - rect.top) / rect.height) * canvas.height;
+  const { wx, wy } = screenToWorld(sx, sy);
+  const tx = Math.floor(wx);
+  const ty = Math.floor(wy);
+  hoverCell = (tx >= 0 && tx < GRID && ty >= 0 && ty < GRID) ? { tx, ty } : null;
+});
+canvas.addEventListener("mouseleave", () => { hoverCell = null; });
+
 const keys = new Set();
 window.addEventListener("keydown", (e) => {
   if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
@@ -73,126 +108,146 @@ function px(x, y, w, h, color) {
   ctx.fillRect(Math.floor(x), Math.floor(y), w, h);
 }
 
-// Cinematic moody wet-asphalt & volumetric sodium-haze backdrop (Replaced vibe!)
-function drawCinematicBackdrop(tick, leaderX, leaderY) {
+// Draw a 2:1 isometric diamond tile + optional left/right vertical slab faces
+function drawIsoTile(tx, ty, topColor, rimColor, wetHighlight, drawLeftSlab, drawRightSlab) {
+  const { sx, sy } = worldToIso(tx, ty);
+  const hw = ISO_W / 2;
+  const hh = ISO_H / 2;
+
+  // Diamond top face
+  ctx.beginPath();
+  ctx.moveTo(sx, sy);
+  ctx.lineTo(sx + hw, sy + hh);
+  ctx.lineTo(sx, sy + ISO_H);
+  ctx.lineTo(sx - hw, sy + hh);
+  ctx.closePath();
+  ctx.fillStyle = topColor;
+  ctx.fill();
+
+  // Subtle top-left backlit sodium rim along NW edge
+  ctx.strokeStyle = rimColor;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(sx - hw + 1, sy + hh);
+  ctx.lineTo(sx, sy + 1);
+  ctx.lineTo(sx + hw - 1, sy + hh);
+  ctx.stroke();
+
+  // Subtle tile seam
+  ctx.strokeStyle = "rgba(6, 7, 12, 0.45)";
+  ctx.beginPath();
+  ctx.moveTo(sx, sy);
+  ctx.lineTo(sx + hw, sy + hh);
+  ctx.lineTo(sx, sy + ISO_H);
+  ctx.lineTo(sx - hw, sy + hh);
+  ctx.closePath();
+  ctx.stroke();
+
+  if (wetHighlight) {
+    px(sx - 5, sy + hh - 1, 8, 1, mood === 0 ? "rgba(240, 130, 72, 0.22)" : "rgba(170, 210, 230, 0.16)");
+  }
+
+  // SW exposed vertical hull thickness (darker left face)
+  if (drawLeftSlab) {
+    ctx.beginPath();
+    ctx.moveTo(sx - hw, sy + hh);
+    ctx.lineTo(sx, sy + ISO_H);
+    ctx.lineTo(sx, sy + ISO_H + SLAB_H);
+    ctx.lineTo(sx - hw, sy + hh + SLAB_H);
+    ctx.closePath();
+    ctx.fillStyle = mood === 2 ? "#2b2f36" : "#15171e";
+    ctx.fill();
+    // Sodium rim catch on vertical edge
+    px(sx - hw, sy + hh, 1, SLAB_H, mood === 0 ? "#8a4626" : "#2d3440");
+  }
+
+  // SE exposed vertical hull thickness (deep shadow right face)
+  if (drawRightSlab) {
+    ctx.beginPath();
+    ctx.moveTo(sx + hw, sy + hh);
+    ctx.lineTo(sx, sy + ISO_H);
+    ctx.lineTo(sx, sy + ISO_H + SLAB_H);
+    ctx.lineTo(sx + hw, sy + hh + SLAB_H);
+    ctx.closePath();
+    ctx.fillStyle = mood === 2 ? "#1e2229" : "#0d0f14";
+    ctx.fill();
+  }
+}
+
+function drawIsoHearth(tx, ty, tick) {
+  const { sx, sy } = worldToIso(tx + 0.5, ty + 0.5);
+  const f = Math.floor(tick / 6) % 4;
+  // Isometric brazier/reactor base
+  px(sx - 6, sy - 2, 12, 5, "#15171d");
+  px(sx - 5, sy - 4, 10, 5, "#2d313b");
+  px(sx - 4, sy - 5, 8, 3, "#494f5c");
+  // Glowing hearth embers & layered flame
+  px(sx - 3, sy - 7 + (f === 1 ? 1 : 0), 6, 4, "#c94a18");
+  px(sx - 2, sy - 10 + (f === 2 ? 1 : 0), 4, 6, "#f08524");
+  px(sx - 1, sy - 12 + (f === 0 ? 1 : 0), 2, 6, "#ffcb57");
+  px(sx - 1, sy - 8, 2, 3, "#fff5cc");
+  // Rising ember sparks
+  px(sx - 2 + (f % 3), sy - 13 - ((tick >> 2) % 7), 1, 1, "#ffd166");
+  px(sx + 2 - (f % 2), sy - 12 - (((tick + 9) >> 2) % 8), 1, 1, "#f48c06");
+}
+
+function drawBackdrop(tick) {
   const w = canvas.width;
   const h = canvas.height;
 
-  // 1. Stormy sky / distant mist band (top ~54px)
-  const skyGrad = ctx.createLinearGradient(0, 0, 0, 62);
+  // Deep atmospheric expanse scrolling gently beneath the isometric mobile rig
+  const bg = ctx.createLinearGradient(0, 0, 0, h);
   if (mood === 0) {
-    // Sodium dusk: stormy teal-charcoal into smoldering burnt-orange horizon
-    skyGrad.addColorStop(0, "#10191d");
-    skyGrad.addColorStop(0.45, "#23252a");
-    skyGrad.addColorStop(1, "#5c2e22");
+    bg.addColorStop(0, "#0e151a");
+    bg.addColorStop(0.45, "#1f1c20");
+    bg.addColorStop(1, "#090a0e");
   } else if (mood === 1) {
-    // Storm night: deep ink-teal
-    skyGrad.addColorStop(0, "#070a0f");
-    skyGrad.addColorStop(1, "#121a24");
+    bg.addColorStop(0, "#06080d");
+    bg.addColorStop(1, "#0a0e16");
   } else {
-    // Overcast day: moody desaturated slate-sage
-    skyGrad.addColorStop(0, "#2f3c40");
-    skyGrad.addColorStop(1, "#525857");
+    bg.addColorStop(0, "#293538");
+    bg.addColorStop(1, "#192124");
   }
-  ctx.fillStyle = skyGrad;
-  ctx.fillRect(0, 0, w, 62);
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
 
-  // Distant pine treeline silhouette along horizon
-  for (let x = 0; x < w; x += 6) {
-    const ph = 8 + ((x * 17) % 14);
-    px(x, 56 - ph, 4, ph, mood === 2 ? "#2b3536" : "#12141a");
-    px(x + 1, 56 - ph - 3, 2, 3, mood === 2 ? "#2b3536" : "#12141a");
+  // Subtle isometric motion streaks drifting beneath the floating rig
+  const drift = (tick >> 1) % 48;
+  ctx.strokeStyle = mood === 0 ? "rgba(220, 120, 70, 0.08)" : "rgba(150, 185, 200, 0.08)";
+  ctx.lineWidth = 1;
+  for (let i = -2; i < 10; i++) {
+    const x0 = i * 48 - drift;
+    ctx.beginPath();
+    ctx.moveTo(x0, 20);
+    ctx.lineTo(x0 + 64, 52);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x0 - 20, 108);
+    ctx.lineTo(x0 + 44, 140);
+    ctx.stroke();
   }
 
-  // 2. Volumetric sodium-orange backlit fog glow from left-center (signature Replaced light!)
+  // Volumetric sodium-orange haze from upper-left (Replaced backlight!)
   if (mood === 0) {
-    const haze = ctx.createRadialGradient(96, 52, 4, 96, 54, 138);
-    haze.addColorStop(0, "rgba(255, 162, 92, 0.85)");
-    haze.addColorStop(0.32, "rgba(224, 98, 52, 0.45)");
-    haze.addColorStop(0.7, "rgba(130, 42, 32, 0.14)");
+    const haze = ctx.createRadialGradient(84, 34, 6, 98, 48, 150);
+    haze.addColorStop(0, "rgba(255, 154, 82, 0.52)");
+    haze.addColorStop(0.4, "rgba(214, 88, 46, 0.22)");
     haze.addColorStop(1, "rgba(0, 0, 0, 0)");
     ctx.fillStyle = haze;
-    ctx.fillRect(0, 0, w, h);
-  } else if (mood === 1) {
-    const moon = ctx.createRadialGradient(96, 36, 4, 96, 48, 120);
-    moon.addColorStop(0, "rgba(130, 175, 200, 0.28)");
-    moon.addColorStop(1, "rgba(0, 0, 0, 0)");
-    ctx.fillStyle = moon;
-    ctx.fillRect(0, 0, w, h);
-  }
-
-  // 3. Wet walkable 3/4 frontier road / dark ground (y = 56..154)
-  const gGrad = ctx.createLinearGradient(0, 56, 0, h);
-  if (mood === 0) {
-    gGrad.addColorStop(0, "#1c181a");
-    gGrad.addColorStop(0.5, "#151419");
-    gGrad.addColorStop(1, "#0b0b0f");
-  } else if (mood === 1) {
-    gGrad.addColorStop(0, "#0c0e14");
-    gGrad.addColorStop(1, "#06070a");
-  } else {
-    gGrad.addColorStop(0, "#383a38");
-    gGrad.addColorStop(1, "#212324");
-  }
-  ctx.fillStyle = gGrad;
-  ctx.fillRect(0, 56, w, h - 56);
-
-  // Subtle wet puddle highlights reflecting the sodium sky
-  const puddles = [
-    [62, 82, 46, 8],
-    [138, 96, 58, 10],
-    [214, 78, 40, 7],
-    [88, 118, 64, 9],
-  ];
-  for (const [x, y, pw, ph] of puddles) {
-    ctx.fillStyle = mood === 0
-      ? "rgba(235, 118, 62, 0.14)"
-      : mood === 1
-      ? "rgba(100, 155, 190, 0.10)"
-      : "rgba(180, 195, 200, 0.12)";
-    ctx.fillRect(x, y, pw, ph);
-    // Horizontal wet shimmer line
-    const sh = Math.floor(tick / 12) % 3;
-    ctx.fillStyle = mood === 0 ? "rgba(255, 185, 120, 0.22)" : "rgba(200, 220, 235, 0.16)";
-    ctx.fillRect(x + 6 + sh * 3, y + 3, Math.floor(pw * 0.45), 1);
-  }
-
-  // Subtle warm lantern pool around active character at Storm Night
-  if (mood === 1) {
-    const glow = ctx.createRadialGradient(leaderX + 9, leaderY + 14, 2, leaderX + 9, leaderY + 14, 54);
-    glow.addColorStop(0, "rgba(255, 168, 86, 0.32)");
-    glow.addColorStop(0.6, "rgba(210, 96, 44, 0.10)");
-    glow.addColorStop(1, "rgba(0, 0, 0, 0)");
-    ctx.fillStyle = glow;
     ctx.fillRect(0, 0, w, h);
   }
 }
 
-// Foreground dark silhouetted tall grass blades + diagonal rain streaks
-function drawForegroundAtmosphere(tick) {
+function drawForegroundRain(tick) {
+  if (!rainEnabled) return;
   const w = canvas.width;
   const h = canvas.height;
-
-  // Falling diagonal rain streaks
-  if (rainEnabled) {
-    ctx.fillStyle = mood === 0 ? "rgba(255, 198, 150, 0.18)" : "rgba(175, 205, 225, 0.18)";
-    for (let i = 0; i < 42; i++) {
-      const rx = ((i * 37 + tick * 2) % (w + 20)) - 10;
-      const ry = ((i * 29 + tick * 5) % (h + 20)) - 10;
-      ctx.fillRect(rx, ry, 1, 5);
-      ctx.fillRect(rx - 1, ry + 5, 1, 4);
-    }
-  }
-
-  // Foreground out-of-focus dark grass silhouettes along bottom edge (classic 2.5D depth!)
-  for (let x = 0; x < w; x += 4) {
-    const sway = Math.round(Math.sin(tick * 0.05 + x * 0.15));
-    const gh = 6 + ((x * 13) % 10);
-    px(x + sway, h - gh, 2, gh, "#07070a");
-    // Rim-lit warm amber tips on a few foreground blades
-    if (mood === 0 && x % 12 === 0) {
-      px(x + sway, h - gh, 1, 3, "#d96b38");
-    }
+  ctx.fillStyle = mood === 0 ? "rgba(255, 198, 150, 0.16)" : "rgba(175, 205, 225, 0.18)";
+  for (let i = 0; i < 38; i++) {
+    const rx = ((i * 37 + tick * 2) % (w + 20)) - 10;
+    const ry = ((i * 29 + tick * 5) % (h + 20)) - 10;
+    ctx.fillRect(rx, ry, 1, 5);
+    ctx.fillRect(rx - 1, ry + 5, 1, 4);
   }
 }
 
@@ -200,7 +255,6 @@ function renderCloseupStrip(tick) {
   cctx.clearRect(0, 0, closeup.width, closeup.height);
   cctx.fillStyle = "#121318";
   cctx.fillRect(0, 0, closeup.width, closeup.height);
-  // Subtle sodium rim backdrop inside inspector
   const g = cctx.createRadialGradient(24, 18, 2, 36, 18, 70);
   g.addColorStop(0, "rgba(235, 118, 62, 0.25)");
   g.addColorStop(1, "rgba(0, 0, 0, 0)");
@@ -209,9 +263,8 @@ function renderCloseupStrip(tick) {
 
   const ch = CHARACTERS[activeCharIdx];
   const runFrame = Math.floor(tick / 7) % 4;
-  const dirs = [0, 1, 2, 3];
   for (let i = 0; i < 4; i++) {
-    drawPixelCharacter(cctx, ch, 6 + i * 28, 4, dirs[i], runFrame, true, 1, false);
+    drawPixelCharacter(cctx, ch, 6 + i * 28, 4, i, runFrame, true, 1, false);
   }
 }
 
@@ -222,10 +275,11 @@ async function boot() {
   const sim = instance.exports;
   const handle = sim.sim_create(42);
 
+  // Actors live in continuous isometric tile space (0..GRID, 0..GRID)
   const actors = CHARACTERS.map((ch, idx) => ({
     charIdx: idx,
-    x: 84 + idx * 36,
-    y: 78 + (idx % 2) * 8,
+    wx: 1.5 + idx * 0.9,
+    wy: 3.8 + (idx % 2) * 0.5,
     dir: 2,
     moving: false,
     frame: 0,
@@ -235,24 +289,30 @@ async function boot() {
 
   function stepActors(tick) {
     const leader = actors[activeCharIdx];
-    let dx = 0;
-    let dy = 0;
-    if (keys.has("KeyA") || keys.has("ArrowLeft")) dx -= 1.5;
-    if (keys.has("KeyD") || keys.has("ArrowRight")) dx += 1.5;
-    if (keys.has("KeyW") || keys.has("ArrowUp")) dy -= 1.0;
-    if (keys.has("KeyS") || keys.has("ArrowDown")) dy += 1.0;
+    // Screen-aligned WASD mapped cleanly into isometric axes!
+    let sx = 0;
+    let sy = 0;
+    if (keys.has("KeyA") || keys.has("ArrowLeft")) sx -= 1;
+    if (keys.has("KeyD") || keys.has("ArrowRight")) sx += 1;
+    if (keys.has("KeyW") || keys.has("ArrowUp")) sy -= 1;
+    if (keys.has("KeyS") || keys.has("ArrowDown")) sy += 1;
 
-    if (dx < 0) leader.dir = 1;
-    else if (dx > 0) leader.dir = 2;
-    else if (dy < 0) leader.dir = 3;
-    else if (dy > 0) leader.dir = 0;
+    // Convert screen vector to iso world delta
+    const speed = 0.055;
+    const dwx = (sx + sy) * speed;
+    const dwy = (sy - sx) * speed;
 
-    leader.moving = dx !== 0 || dy !== 0;
+    if (sx < 0) leader.dir = 1;
+    else if (sx > 0) leader.dir = 2;
+    else if (sy < 0) leader.dir = 3;
+    else if (sy > 0) leader.dir = 0;
+
+    leader.moving = sx !== 0 || sy !== 0;
     if (leader.moving) {
-      leader.x = Math.max(8, Math.min(canvas.width - 26, leader.x + dx));
-      leader.y = Math.max(48, Math.min(canvas.height - 38, leader.y + dy));
+      leader.wx = Math.max(0.35, Math.min(GRID - 0.35, leader.wx + dwx));
+      leader.wy = Math.max(0.35, Math.min(GRID - 0.35, leader.wy + dwy));
       leader.frame = Math.floor(tick / 6) % 4;
-      trail.unshift({ x: leader.x, y: leader.y, dir: leader.dir });
+      trail.unshift({ wx: leader.wx, wy: leader.wy, dir: leader.dir });
       if (trail.length > 100) trail.pop();
     } else {
       leader.frame = 0;
@@ -262,16 +322,20 @@ async function boot() {
     for (let i = 0; i < actors.length; i++) {
       if (i === activeCharIdx) continue;
       const a = actors[i];
-      if (followEnabled && trail.length > slot * 16) {
-        const target = trail[slot * 16];
-        const adx = target.x - a.x;
-        const ady = target.y - a.y;
-        a.moving = Math.abs(adx) > 0.8 || Math.abs(ady) > 0.8;
+      if (followEnabled && trail.length > slot * 14) {
+        const target = trail[slot * 14];
+        const adx = target.wx - a.wx;
+        const ady = target.wy - a.wy;
+        const dist = Math.hypot(adx, ady);
+        a.moving = dist > 0.06;
         if (a.moving) {
-          a.x += Math.sign(adx) * Math.min(1.5, Math.abs(adx));
-          a.y += Math.sign(ady) * Math.min(1.0, Math.abs(ady));
-          if (Math.abs(adx) >= Math.abs(ady)) a.dir = adx < 0 ? 1 : 2;
-          else a.dir = ady < 0 ? 3 : 0;
+          a.wx += (adx / dist) * Math.min(speed * 1.15, dist);
+          a.wy += (ady / dist) * Math.min(speed * 1.15, dist);
+          // Determine screen-space facing
+          const screenDx = adx - ady;
+          const screenDy = adx + ady;
+          if (Math.abs(screenDx) >= Math.abs(screenDy)) a.dir = screenDx < 0 ? 1 : 2;
+          else a.dir = screenDy < 0 ? 3 : 0;
           a.frame = Math.floor((tick + slot * 4) / 6) % 4;
         } else {
           a.frame = 0;
@@ -285,20 +349,65 @@ async function boot() {
   }
 
   function render(tick) {
-    const leader = actors[activeCharIdx];
-    drawCinematicBackdrop(tick, leader.x, leader.y);
+    drawBackdrop(tick);
 
-    // Y-sort characters so depth reads naturally
-    const sorted = [...actors].sort((a, b) => a.y - b.y);
-    for (const a of sorted) {
-      drawPixelCharacter(ctx, CHARACTERS[a.charIdx], a.x, a.y, a.dir, a.frame, a.moving, 1, true);
+    // Draw isometric 6x6 mobile deck back-to-front (painter's order: tx + ty)
+    for (let ty = 0; ty < GRID; ty++) {
+      for (let tx = 0; tx < GRID; tx++) {
+        const checker = (tx + ty) % 2 === 0;
+        const top = mood === 2
+          ? (checker ? "#464d54" : "#3e454c")
+          : mood === 1
+          ? (checker ? "#181c24" : "#14171f")
+          : (checker ? "#24242b" : "#1f1f26");
+        const rim = mood === 0 ? "rgba(224, 118, 62, 0.25)" : "rgba(140, 175, 195, 0.14)";
+        const wet = (tx * 7 + ty * 13) % 5 === 0;
+        drawIsoTile(tx, ty, top, rim, wet, ty === GRID - 1, tx === GRID - 1);
+      }
     }
 
-    drawForegroundAtmosphere(tick);
+    // Hover diamond highlight
+    if (hoverCell) {
+      const { sx, sy } = worldToIso(hoverCell.tx, hoverCell.ty);
+      ctx.strokeStyle = "rgba(244, 176, 98, 0.75)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx + ISO_W / 2, sy + ISO_H / 2);
+      ctx.lineTo(sx, sy + ISO_H);
+      ctx.lineTo(sx - ISO_W / 2, sy + ISO_H / 2);
+      ctx.closePath();
+      ctx.stroke();
+    }
+
+    // Warm cozy hearth bloom over the center of the isometric deck
+    const hc = worldToIso(2.5, 2.5);
+    const bloom = ctx.createRadialGradient(hc.sx, hc.sy, 4, hc.sx, hc.sy, mood === 1 ? 82 : 64);
+    bloom.addColorStop(0, mood === 1 ? "rgba(255, 176, 86, 0.42)" : "rgba(255, 168, 82, 0.26)");
+    bloom.addColorStop(0.6, "rgba(214, 92, 40, 0.08)");
+    bloom.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = bloom;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Depth-sort hearth + all 4 tall characters by isometric depth (wx + wy)
+    const drawables = [
+      { depth: 2.5 + 2.5, draw: () => drawIsoHearth(2, 2, tick) },
+      ...actors.map((a) => ({
+        depth: a.wx + a.wy,
+        draw: () => {
+          const { sx, sy } = worldToIso(a.wx, a.wy);
+          drawPixelCharacter(ctx, CHARACTERS[a.charIdx], sx - 9, sy - 26, a.dir, a.frame, a.moving, 1, true);
+        },
+      })),
+    ];
+    drawables.sort((a, b) => a.depth - b.depth);
+    for (const d of drawables) d.draw();
+
+    drawForegroundRain(tick);
     renderCloseupStrip(tick);
 
     const active = CHARACTERS[activeCharIdx];
-    hud.innerHTML = `Active: <b>${active.name}</b> (${active.role}) · <kbd>WASD</kbd>/<kbd>Arrows</kbd> run · <kbd>1</kbd>–<kbd>4</kbd> switch · <kbd>R</kbd> rain · <kbd>T</kbd> mood`;
+    hud.innerHTML = `Isometric 2:1 · Active: <b>${active.name}</b> · <kbd>WASD</kbd>/<kbd>Arrows</kbd> move · <kbd>1</kbd>–<kbd>4</kbd> switch · <kbd>R</kbd> rain · <kbd>T</kbd> mood`;
   }
 
   let acc = 0;
