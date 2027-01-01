@@ -75,22 +75,6 @@ export function createRenderer(canvas, assets) {
     ctx.fill();
   }
 
-  function drawWorldMarker(x, y, label, tick) {
-    const bob = Math.round(Math.sin(tick * 0.08) * 3);
-    const bx = Math.round(x);
-    const by = Math.round(y - 24 + bob);
-    ctx.font = "bold 11px ui-monospace, Menlo, monospace";
-    const tw = ctx.measureText(label).width;
-    ctx.fillStyle = "rgba(10, 12, 18, 0.88)";
-    ctx.fillRect(bx - tw / 2 - 7, by - 13, tw + 14, 18);
-    ctx.strokeStyle = "#6e7681";
-    ctx.lineWidth = 1;
-    ctx.strokeRect(bx - tw / 2 - 7 + 0.5, by - 13 + 0.5, tw + 13, 17);
-    ctx.fillStyle = "#e6edf3";
-    ctx.textAlign = "center";
-    ctx.fillText(label, bx, by);
-  }
-
   function drawScrollingGround(scrollX, vignetteAlpha, w, h) {
     const gImg = assets.groundImg;
     const gw = 384;
@@ -565,39 +549,6 @@ export function createRenderer(canvas, assets) {
     // F1 Iso debug overlays
     if (cfg.debugGrid || cfg.debugCollision || cfg.debugAnchors) {
       drawIsoDebug(getTile, s, cfg, hoverCell, shakeY, w, h);
-    }
-
-    // Minimal in-world click prompt: shown on Stasis Pod while sleeping, or on hovered/targeted interactable asset
-    let markerAct = 0;
-    let markerTx = 0;
-    let markerTy = 0;
-    if (s.stage === 0) {
-      markerAct = 1;
-      markerTx = 2;
-      markerTy = 3;
-    } else if (hoverCell) {
-      const hAct = getTileAction(hoverCell.tx, hoverCell.ty);
-      if (hAct > 0) {
-        markerAct = hAct;
-        markerTx = hoverCell.tx;
-        markerTy = hoverCell.ty;
-      }
-    }
-    if (markerAct === 0 && s.prompt > 0) {
-      markerAct = s.prompt;
-      markerTx = s.promptTx;
-      markerTy = s.promptTy;
-    }
-    if (markerAct > 0) {
-      const tp = worldToScreen(markerTx + 0.5, markerTy + 0.5, w, h);
-      const label =
-        markerAct === 1 ? "Click to Wake Up" :
-        markerAct === 2 ? "Clear Vines" :
-        markerAct === 3 ? "Restart Core" :
-        markerAct === 4 ? "Engage Drive" :
-        "Repair Hull";
-      const yOff = (markerTx === 4 && markerTy === 3) ? 88 : 54;
-      drawWorldMarker(tp.sx, tp.sy - yOff, label, s.tick);
     }
   };
 }
