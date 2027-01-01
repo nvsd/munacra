@@ -124,5 +124,9 @@
     </div>
 
     <script type="module" src="/main.js"></script>
+    <script>
+      const ev = new EventSource("/__reload");
+      ev.onmessage = () => location.reload();
+    </script>
   </body>
 </html>
