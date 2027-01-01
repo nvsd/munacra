@@ -11,9 +11,9 @@
         height: 100%;
         overflow: hidden;
         background: #06070a;
-        color: #c9d1d9;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 11px;
+        color: #d0d7de;
+        font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+        font-size: 12px;
         user-select: none;
       }
       body {
@@ -36,82 +36,122 @@
         position: absolute;
         right: 10px;
         bottom: 10px;
-        background: rgba(14, 16, 22, 0.85);
+        background: rgba(12, 13, 16, 0.88);
         color: #9aa5b1;
-        border: 1px solid #2b303a;
-        padding: 3px 8px;
-        font: inherit;
+        border: 1px solid #242830;
+        border-radius: 5px;
+        padding: 4px 9px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
         cursor: pointer;
         display: none;
       }
+      #dock-reopen:hover { color: #f0f6fc; border-color: #3d4450; }
       #dock-reopen.visible { display: block; }
+
+      /* BWF-inspired tabbed bottom dev panel */
       #dev-dock {
-        background: #0d0f14;
-        border-top: 1px solid #242933;
-        padding: 8px 12px 10px;
+        background: #0c0d10;
+        border-top: 1px solid #1e222a;
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        height: 224px;
         flex-shrink: 0;
       }
       #dev-dock.collapsed { display: none; }
-      .dock-bar {
+
+      .dock-tabs-bar {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
-        border-bottom: 1px solid #1c2029;
-        padding-bottom: 5px;
+        padding: 6px 12px;
+        border-bottom: 1px solid #1a1d24;
+        gap: 12px;
+        flex-shrink: 0;
       }
-      .dock-left, .dock-right {
+      .tab-list {
         display: flex;
         align-items: center;
-        gap: 6px;
+        gap: 4px;
       }
-      .dock-title {
+      button.tab-btn {
+        background: transparent;
         color: #8b949e;
-        font-weight: 600;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
+        border: none;
+        border-radius: 5px;
+        padding: 4px 10px;
+        font: inherit;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
       }
-      #dock-readout {
+      button.tab-btn:hover { color: #e6edf3; background: #15181e; }
+      button.tab-btn.active {
+        background: #1c2028;
+        color: #f0f6fc;
+      }
+      .dock-meta {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
         color: #6e7681;
       }
-      .dock-grid {
+      button.icon-btn {
+        background: transparent;
+        color: #8b949e;
+        border: none;
+        border-radius: 4px;
+        padding: 3px 6px;
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      button.icon-btn:hover { color: #f0f6fc; background: #1a1e26; }
+
+      .dock-body {
+        flex: 1;
+        min-height: 0;
+        padding: 10px 14px;
+        overflow: hidden;
         display: flex;
-        flex-wrap: wrap;
-        gap: 16px;
+      }
+      .tab-pane {
+        display: none;
+        width: 100%;
+        height: 100%;
+      }
+      .tab-pane.active {
+        display: flex;
+        gap: 20px;
         align-items: flex-start;
       }
-      .group {
+
+      /* Form / control styling */
+      .col {
         display: flex;
         flex-direction: column;
-        gap: 4px;
-        min-width: 190px;
+        gap: 8px;
+        min-width: 240px;
       }
-      .group.hidden { display: none; }
-      .group-label {
-        color: #7d8590;
-        font-size: 10px;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        margin-bottom: 1px;
+      .col-title {
+        color: #6e7681;
+        font-size: 11px;
+        font-weight: 500;
       }
       .row {
         display: grid;
-        grid-template-columns: 82px 1fr 34px;
+        grid-template-columns: 96px 160px 42px;
         align-items: center;
-        gap: 6px;
+        gap: 10px;
       }
-      .row label {
-        color: #9aa5b1;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
+      .row label { color: #9aa5b1; font-size: 11px; }
       .row .val {
         color: #7d8590;
         text-align: right;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
         font-variant-numeric: tabular-nums;
       }
       input[type="range"] {
@@ -122,8 +162,9 @@
       }
       input[type="color"] {
         width: 28px;
-        height: 16px;
-        border: 1px solid #2c323e;
+        height: 18px;
+        border: 1px solid #2b303a;
+        border-radius: 3px;
         background: none;
         padding: 0;
         cursor: pointer;
@@ -131,72 +172,77 @@
       .check-row {
         display: flex;
         align-items: center;
-        gap: 6px;
-        color: #9aa5b1;
+        gap: 8px;
+        color: #c9d1d9;
+        font-size: 12px;
         cursor: pointer;
       }
       .btn-row {
         display: flex;
         flex-wrap: wrap;
-        gap: 4px;
+        gap: 5px;
       }
       button.d-btn {
-        background: #161a22;
+        background: #14171d;
         color: #c9d1d9;
-        border: 1px solid #2a303c;
-        padding: 2px 7px;
-        font: inherit;
-        font-size: 10px;
+        border: 1px solid #262b35;
+        border-radius: 5px;
+        padding: 4px 10px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
         cursor: pointer;
       }
-      button.d-btn:hover { border-color: #6e7681; }
+      button.d-btn:hover { border-color: #555e6e; color: #f0f6fc; }
       button.d-btn.active {
-        background: #21262d;
+        background: #232833;
         border-color: #8b949e;
-        color: #f0f6fc;
+        color: #ffffff;
       }
-      #grp-assets {
-        flex: 1 1 100%;
-        border-top: 1px solid #1c2029;
-        padding-top: 6px;
-        gap: 6px;
+
+      /* Asset Explorer tab */
+      #pane-assets {
+        flex-direction: column;
+        gap: 8px;
       }
       .asset-head {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 8px;
+        width: 100%;
       }
       .asset-body {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
         display: flex;
-        gap: 10px;
-        align-items: stretch;
-        max-height: 185px;
+        gap: 12px;
       }
       .asset-grid {
         flex: 1;
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
         gap: 6px;
         overflow-y: auto;
         padding-right: 4px;
       }
       .asset-card {
-        background: #12151c;
-        border: 1px solid #222731;
-        padding: 4px;
+        background: #12141a;
+        border: 1px solid #20242d;
+        border-radius: 4px;
+        padding: 5px;
         cursor: pointer;
         display: flex;
         flex-direction: column;
         gap: 4px;
       }
-      .asset-card:hover { border-color: #6e7681; }
-      .asset-card.selected { border-color: #c9d1d9; background: #1a1f28; }
+      .asset-card:hover { border-color: #4b5363; }
+      .asset-card.selected { border-color: #c9d1d9; background: #1a1e27; }
       .asset-thumb {
-        height: 58px;
+        height: 56px;
         display: flex;
         align-items: center;
         justify-content: center;
+        border-radius: 3px;
         background-image:
           linear-gradient(45deg, #1b1f27 25%, transparent 25%),
           linear-gradient(-45deg, #1b1f27 25%, transparent 25%),
@@ -207,38 +253,34 @@
         background-color: #13161d;
         overflow: hidden;
       }
-      .asset-thumb img {
-        max-width: 100%;
-        max-height: 100%;
-        object-fit: contain;
-      }
+      .asset-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
       .asset-name {
         color: #c9d1d9;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
         font-size: 10px;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      .asset-meta {
-        color: #6e7681;
-        font-size: 9px;
-      }
+      .asset-meta { color: #6e7681; font-size: 9px; font-family: ui-monospace, monospace; }
       .asset-preview {
-        width: 230px;
+        width: 240px;
         flex-shrink: 0;
-        background: #12151c;
-        border: 1px solid #222731;
+        background: #12141a;
+        border: 1px solid #20242d;
+        border-radius: 4px;
         padding: 6px;
         display: flex;
         flex-direction: column;
-        gap: 5px;
+        gap: 6px;
       }
       .asset-preview-box {
         flex: 1;
-        min-height: 105px;
+        min-height: 0;
         display: flex;
         align-items: center;
         justify-content: center;
+        border-radius: 3px;
         background-image:
           linear-gradient(45deg, #1b1f27 25%, transparent 25%),
           linear-gradient(-45deg, #1b1f27 25%, transparent 25%),
@@ -250,16 +292,19 @@
         overflow: hidden;
       }
       .asset-preview-box.solid { background-image: none; background-color: #080a0f; }
-      .asset-preview-box img {
-        max-width: 100%;
-        max-height: 120px;
-        object-fit: contain;
-      }
+      .asset-preview-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
       .asset-preview-info {
         color: #8b949e;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
         font-size: 10px;
-        word-break: break-all;
+        display: flex;
+        justify-content: space-between;
+        gap: 6px;
+        white-space: nowrap;
+        overflow: hidden;
       }
+      .asset-preview-path { overflow: hidden; text-overflow: ellipsis; }
+      .asset-preview-dims { color: #6e7681; flex-shrink: 0; }
     </style>
   </head>
   <body>
@@ -269,66 +314,44 @@
     </div>
 
     <div id="dev-dock" class="collapsed">
-      <div class="dock-bar">
-        <div class="dock-left">
-          <span class="dock-title">Dev</span>
-          <span id="dock-readout">tick=0</span>
+      <div class="dock-tabs-bar">
+        <div class="tab-list">
+          <button class="tab-btn active" data-tab="sim">Sim</button>
+          <button class="tab-btn" data-tab="assets">Assets</button>
+          <button class="tab-btn" data-tab="debug">Debug</button>
+          <button class="tab-btn" data-tab="lighting">Lighting</button>
+          <button class="tab-btn" data-tab="weather">Weather</button>
         </div>
-        <div class="dock-right">
-          <button class="d-btn" id="btn-toggle-assets">Assets</button>
-          <button class="d-btn" id="btn-toggle-lighting">Lighting</button>
-          <button class="d-btn" id="btn-toggle-weather">Weather</button>
-          <button class="d-btn" id="btn-copy-json">Copy JSON</button>
-          <button class="d-btn" id="btn-hide-dock">Hide [F2]</button>
+        <div class="dock-meta">
+          <span id="dock-readout">tick=0</span>
+          <button class="icon-btn" id="btn-copy-json" title="Copy config JSON">Copy JSON</button>
+          <button class="icon-btn" id="btn-hide-dock" title="Hide [F2]">✕</button>
         </div>
       </div>
 
-      <div class="dock-grid">
-        <div class="group hidden" id="grp-lighting">
-          <div class="group-label">Lighting</div>
-          <div class="row"><label>Darkness</label><input id="ctl-darkness" type="range" min="0" max="100" value="45"><span class="val" id="val-darkness">45%</span></div>
-          <div class="row"><label>Core Glow</label><input id="ctl-core-rad" type="range" min="80" max="420" value="280"><span class="val" id="val-core-rad">280</span></div>
-          <div class="row"><label>Core Bloom</label><input id="ctl-core-int" type="range" min="0" max="100" value="32"><span class="val" id="val-core-int">32%</span></div>
-          <div class="row"><label>Lantern</label><input id="ctl-lantern" type="range" min="0" max="240" value="120"><span class="val" id="val-lantern">120</span></div>
-          <div class="row"><label>Vignette</label><input id="ctl-vignette" type="range" min="0" max="100" value="65"><span class="val" id="val-vignette">65%</span></div>
-          <div class="row"><label>Tint / Core</label><div class="btn-row"><input id="ctl-ambient-col" type="color" value="#050812"><input id="ctl-core-col" type="color" value="#ffb24e"></div><span class="val"></span></div>
-        </div>
-
-        <div class="group hidden" id="grp-weather">
-          <div class="group-label">Weather</div>
-          <div class="row"><label>Rain Count</label><input id="ctl-rain-count" type="range" min="0" max="180" value="65"><span class="val" id="val-rain-count">65</span></div>
-          <div class="row"><label>Rain Wind</label><input id="ctl-rain-wind" type="range" min="-8" max="8" value="-2"><span class="val" id="val-rain-wind">-2</span></div>
-          <div class="row"><label>Rain Speed</label><input id="ctl-rain-speed" type="range" min="3" max="24" value="11"><span class="val" id="val-rain-speed">11</span></div>
-          <div class="row"><label>Rain Alpha</label><input id="ctl-rain-alpha" type="range" min="0" max="60" value="18"><span class="val" id="val-rain-alpha">18%</span></div>
-          <div class="row"><label>Fog / Mist</label><input id="ctl-fog" type="range" min="0" max="80" value="20"><span class="val" id="val-fog">20%</span></div>
-          <div class="row"><label>Embers</label><input id="ctl-embers" type="range" min="0" max="30" value="10"><span class="val" id="val-embers">10</span></div>
-        </div>
-
-        <div class="group">
-          <div class="group-label">Sim</div>
-          <div class="btn-row">
-            <button class="d-btn" data-speed="0">Pause</button>
-            <button class="d-btn" data-speed="0.5">0.5x</button>
-            <button class="d-btn active" data-speed="1">1x</button>
-            <button class="d-btn" data-speed="2">2x</button>
-            <button class="d-btn" data-speed="4">4x</button>
-            <button class="d-btn" id="btn-step">+1</button>
+      <div class="dock-body">
+        <div class="tab-pane active" id="pane-sim">
+          <div class="col">
+            <div class="col-title">Playback</div>
+            <div class="btn-row">
+              <button class="d-btn" data-speed="0">Pause</button>
+              <button class="d-btn" data-speed="0.5">0.5x</button>
+              <button class="d-btn active" data-speed="1">1x</button>
+              <button class="d-btn" data-speed="2">2x</button>
+              <button class="d-btn" data-speed="4">4x</button>
+              <button class="d-btn" id="btn-step">+1 Tick</button>
+            </div>
           </div>
-          <div class="btn-row">
-            <button class="d-btn" id="btn-interact">Interact [E]</button>
-            <button class="d-btn" id="btn-reset">Reset [R]</button>
+          <div class="col">
+            <div class="col-title">Actions</div>
+            <div class="btn-row">
+              <button class="d-btn" id="btn-interact">Interact [E]</button>
+              <button class="d-btn" id="btn-reset">Reset [R]</button>
+            </div>
           </div>
         </div>
 
-        <div class="group">
-          <div class="group-label">Debug [F1]</div>
-          <label class="check-row"><input id="dbg-grid" type="checkbox"> 2:1 Iso Grid</label>
-          <label class="check-row"><input id="dbg-coll" type="checkbox"> Walkable / Solid</label>
-          <label class="check-row"><input id="dbg-anchors" type="checkbox"> Foot Anchors & Depth</label>
-          <label class="check-row"><input id="dbg-override-dark" type="checkbox" checked> Override Sim Darkness</label>
-        </div>
-
-        <div class="group hidden" id="grp-assets">
+        <div class="tab-pane" id="pane-assets">
           <div class="asset-head">
             <div class="btn-row" id="asset-tabs"></div>
             <div class="btn-row">
@@ -342,9 +365,48 @@
               <div class="asset-preview-box" id="asset-preview-box">
                 <img id="asset-preview-img" alt="" />
               </div>
-              <div class="asset-preview-info" id="asset-preview-info">Select an asset</div>
+              <div class="asset-preview-info">
+                <span class="asset-preview-path" id="asset-preview-path">Select an asset</span>
+                <span class="asset-preview-dims" id="asset-preview-dims"></span>
+              </div>
               <button class="d-btn" id="btn-copy-asset">Copy Path</button>
             </div>
+          </div>
+        </div>
+
+        <div class="tab-pane" id="pane-debug">
+          <div class="col">
+            <div class="col-title">Overlays [F1]</div>
+            <label class="check-row"><input id="dbg-grid" type="checkbox"> 2:1 Iso Grid</label>
+            <label class="check-row"><input id="dbg-coll" type="checkbox"> Walkable / Solid</label>
+            <label class="check-row"><input id="dbg-anchors" type="checkbox"> Foot Anchors &amp; Depth</label>
+            <label class="check-row"><input id="dbg-override-dark" type="checkbox" checked> Override Sim Darkness</label>
+          </div>
+        </div>
+
+        <div class="tab-pane" id="pane-lighting">
+          <div class="col">
+            <div class="row"><label>Darkness</label><input id="ctl-darkness" type="range" min="0" max="100" value="45"><span class="val" id="val-darkness">45%</span></div>
+            <div class="row"><label>Core Glow</label><input id="ctl-core-rad" type="range" min="80" max="420" value="280"><span class="val" id="val-core-rad">280</span></div>
+            <div class="row"><label>Core Bloom</label><input id="ctl-core-int" type="range" min="0" max="100" value="32"><span class="val" id="val-core-int">32%</span></div>
+          </div>
+          <div class="col">
+            <div class="row"><label>Lantern</label><input id="ctl-lantern" type="range" min="0" max="240" value="120"><span class="val" id="val-lantern">120</span></div>
+            <div class="row"><label>Vignette</label><input id="ctl-vignette" type="range" min="0" max="100" value="65"><span class="val" id="val-vignette">65%</span></div>
+            <div class="row"><label>Tint / Core</label><div class="btn-row"><input id="ctl-ambient-col" type="color" value="#050812"><input id="ctl-core-col" type="color" value="#ffb24e"></div><span class="val"></span></div>
+          </div>
+        </div>
+
+        <div class="tab-pane" id="pane-weather">
+          <div class="col">
+            <div class="row"><label>Rain Count</label><input id="ctl-rain-count" type="range" min="0" max="180" value="65"><span class="val" id="val-rain-count">65</span></div>
+            <div class="row"><label>Rain Wind</label><input id="ctl-rain-wind" type="range" min="-8" max="8" value="-2"><span class="val" id="val-rain-wind">-2</span></div>
+            <div class="row"><label>Rain Speed</label><input id="ctl-rain-speed" type="range" min="3" max="24" value="11"><span class="val" id="val-rain-speed">11</span></div>
+          </div>
+          <div class="col">
+            <div class="row"><label>Rain Alpha</label><input id="ctl-rain-alpha" type="range" min="0" max="60" value="18"><span class="val" id="val-rain-alpha">18%</span></div>
+            <div class="row"><label>Fog / Mist</label><input id="ctl-fog" type="range" min="0" max="80" value="20"><span class="val" id="val-fog">20%</span></div>
+            <div class="row"><label>Embers</label><input id="ctl-embers" type="range" min="0" max="30" value="10"><span class="val" id="val-embers">10</span></div>
           </div>
         </div>
       </div>

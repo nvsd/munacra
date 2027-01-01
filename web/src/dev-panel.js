@@ -22,24 +22,6 @@ export function createDefaultConfig() {
   };
 }
 
-const PRESETS = {
-  dusk: {
-    darkness: 48, overrideDarkness: true, ambientColor: "#140b18", coreColor: "#ffb24e",
-    coreRadius: 290, coreBloom: 34, lanternRadius: 125, vignette: 62,
-    rainCount: 55, rainWind: -2, rainSpeed: 10, rainAlpha: 16, fog: 24, embers: 12,
-  },
-  night: {
-    darkness: 92, overrideDarkness: true, ambientColor: "#04060d", coreColor: "#ff9d3b",
-    coreRadius: 270, coreBloom: 44, lanternRadius: 115, vignette: 80,
-    rainCount: 135, rainWind: -5, rainSpeed: 16, rainAlpha: 26, fog: 34, embers: 16,
-  },
-  day: {
-    darkness: 12, overrideDarkness: true, ambientColor: "#121a1e", coreColor: "#ffc46b",
-    coreRadius: 220, coreBloom: 18, lanternRadius: 70, vignette: 35,
-    rainCount: 15, rainWind: -1, rainSpeed: 8, rainAlpha: 10, fog: 12, embers: 6,
-  },
-};
-
 export function initDevPanel(config, callbacks) {
   const dock = document.getElementById("dev-dock");
   const reopenBtn = document.getElementById("dock-reopen");
@@ -54,29 +36,38 @@ export function initDevPanel(config, callbacks) {
   document.getElementById("btn-hide-dock").addEventListener("click", toggleDock);
   reopenBtn.addEventListener("click", toggleDock);
 
-  for (const [btnId, grpId] of [["btn-toggle-lighting", "grp-lighting"], ["btn-toggle-weather", "grp-weather"]]) {
-    const btn = document.getElementById(btnId);
-    const grp = document.getElementById(grpId);
-    btn.addEventListener("click", () => {
-      const hidden = grp.classList.toggle("hidden");
-      btn.classList.toggle("active", !hidden);
-      callbacks.onResize();
-    });
-  }
-
-  // Asset Explorer (lazy-loaded on first open, refreshable anytime)
-  const assetsBtn = document.getElementById("btn-toggle-assets");
-  const assetsGrp = document.getElementById("grp-assets");
-  const assetTabs = document.getElementById("asset-tabs");
-  const assetGrid = document.getElementById("asset-grid");
-  const previewBox = document.getElementById("asset-preview-box");
-  const previewImg = document.getElementById("asset-preview-img");
-  const previewInfo = document.getElementById("asset-preview-info");
-  const copyAssetBtn = document.getElementById("btn-copy-asset");
+  // Single-active-tab switcher (BWF-style bottom dock, zero stacking)
+  const tabBtns = [...document.querySelectorAll("button.tab-btn[data-tab]")];
+  const panes = {
+    sim: document.getElementById("pane-sim"),
+    assets: document.getElementById("pane-assets"),
+    debug: document.getElementById("pane-debug"),
+    lighting: document.getElementById("pane-lighting"),
+    weather: document.getElementById("pane-weather"),
+  };
 
   let allAssets = [];
   let activeCategory = "all";
   let selectedAsset = null;
+
+  function activateTab(name) {
+    for (const b of tabBtns) b.classList.toggle("active", b.dataset.tab === name);
+    for (const [k, el] of Object.entries(panes)) el.classList.toggle("active", k === name);
+    if (name === "assets" && allAssets.length === 0) loadAssets();
+  }
+
+  for (const b of tabBtns) {
+    b.addEventListener("click", () => activateTab(b.dataset.tab));
+  }
+
+  // Asset Explorer
+  const assetTabs = document.getElementById("asset-tabs");
+  const assetGrid = document.getElementById("asset-grid");
+  const previewBox = document.getElementById("asset-preview-box");
+  const previewImg = document.getElementById("asset-preview-img");
+  const previewPath = document.getElementById("asset-preview-path");
+  const previewDims = document.getElementById("asset-preview-dims");
+  const copyAssetBtn = document.getElementById("btn-copy-asset");
 
   function formatBytes(b) {
     return b >= 1024 ? `${(b / 1024).toFixed(1)} KB` : `${b} B`;
@@ -87,10 +78,12 @@ export function initDevPanel(config, callbacks) {
     for (const c of assetGrid.querySelectorAll(".asset-card")) c.classList.remove("selected");
     if (cardEl) cardEl.classList.add("selected");
     previewImg.src = item.path;
+    previewPath.textContent = item.name;
+    previewPath.title = item.path;
+    previewDims.textContent = formatBytes(item.bytes);
     previewImg.onload = () => {
-      previewInfo.textContent = `${item.path} · ${previewImg.naturalWidth}×${previewImg.naturalHeight} · ${formatBytes(item.bytes)}`;
+      previewDims.textContent = `${previewImg.naturalWidth}×${previewImg.naturalHeight} · ${formatBytes(item.bytes)}`;
     };
-    previewInfo.textContent = `${item.path} · ${formatBytes(item.bytes)}`;
   }
 
   function renderAssets() {
@@ -129,16 +122,9 @@ export function initDevPanel(config, callbacks) {
       allAssets = await res.json();
       renderAssets();
     } catch (err) {
-      previewInfo.textContent = `Error: ${err.message}`;
+      previewPath.textContent = `Error: ${err.message}`;
     }
   }
-
-  assetsBtn.addEventListener("click", () => {
-    const hidden = assetsGrp.classList.toggle("hidden");
-    assetsBtn.classList.toggle("active", !hidden);
-    if (!hidden && allAssets.length === 0) loadAssets();
-    callbacks.onResize();
-  });
 
   document.getElementById("btn-asset-refresh").addEventListener("click", loadAssets);
   document.getElementById("btn-asset-bg").addEventListener("click", () => {
@@ -151,6 +137,7 @@ export function initDevPanel(config, callbacks) {
     setTimeout(() => { copyAssetBtn.textContent = "Copy Path"; }, 900);
   });
 
+  // Sliders & checkboxes
   const rangeBindings = [
     ["ctl-darkness", "val-darkness", "darkness", (v) => `${v}%`],
     ["ctl-core-rad", "val-core-rad", "coreRadius", (v) => `${v}`],
