@@ -4,22 +4,30 @@ const WORLD_W = 10;
 const WORLD_H = 8;
 
 const TILE_VOID = 0;
+const TILE_HULL = 1;
 const TILE_MOSS = 2;
-const TILE_POD = 3;
-const TILE_CORE = 4;
-const TILE_LAMP = 5;
 const TILE_VINES = 6;
-const TILE_HELM = 7;
+const TILE_CONDUIT = 8;
+
+function hexToRgb(hex) {
+  const n = parseInt(hex.replace("#", ""), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
 
 export function createRenderer(canvas, assets) {
   const ctx = canvas.getContext("2d");
-
   const lightCanvas = document.createElement("canvas");
-  lightCanvas.width = canvas.width;
-  lightCanvas.height = canvas.height;
   const lctx = lightCanvas.getContext("2d");
 
+  function ensureLightSize() {
+    if (lightCanvas.width !== canvas.width || lightCanvas.height !== canvas.height) {
+      lightCanvas.width = canvas.width;
+      lightCanvas.height = canvas.height;
+    }
+  }
+
   function punchLight(x, y, radius, alpha = 1) {
+    if (radius <= 1) return;
     const g = lctx.createRadialGradient(x, y, radius * 0.12, x, y, radius);
     g.addColorStop(0, `rgba(0,0,0,${alpha})`);
     g.addColorStop(0.58, `rgba(0,0,0,${alpha * 0.72})`);
@@ -30,11 +38,13 @@ export function createRenderer(canvas, assets) {
     lctx.fill();
   }
 
-  function drawBloom(x, y, radius, c0, c1) {
-    const g = ctx.createRadialGradient(x, y, 4, x, y, radius);
-    g.addColorStop(0, c0);
-    g.addColorStop(1, c1);
-    ctx.fillStyle = g;
+  function drawBloom(x, y, radius, rgb, alpha) {
+    if (radius <= 1 || alpha <= 0.005) return;
+    const [r, g, b] = rgb;
+    const grad = ctx.createRadialGradient(x, y, 4, x, y, radius);
+    grad.addColorStop(0, `rgba(${r},${g},${b},${alpha.toFixed(3)})`);
+    grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, Math.PI * 2);
     ctx.fill();
@@ -44,24 +54,22 @@ export function createRenderer(canvas, assets) {
     const bob = Math.round(Math.sin(tick * 0.08) * 3);
     const bx = Math.round(x);
     const by = Math.round(y - 24 + bob);
-    ctx.font = "bold 12px ui-monospace, Menlo, monospace";
+    ctx.font = "bold 11px ui-monospace, Menlo, monospace";
     const tw = ctx.measureText(label).width;
-    ctx.fillStyle = "rgba(12, 14, 20, 0.88)";
-    ctx.fillRect(bx - tw / 2 - 8, by - 14, tw + 16, 20);
-    ctx.strokeStyle = "#f08a4b";
+    ctx.fillStyle = "rgba(10, 12, 18, 0.88)";
+    ctx.fillRect(bx - tw / 2 - 7, by - 13, tw + 14, 18);
+    ctx.strokeStyle = "#d9823b";
     ctx.lineWidth = 1;
-    ctx.strokeRect(bx - tw / 2 - 8 + 0.5, by - 14 + 0.5, tw + 15, 19);
+    ctx.strokeRect(bx - tw / 2 - 7 + 0.5, by - 13 + 0.5, tw + 13, 17);
     ctx.fillStyle = "#ffe3c4";
     ctx.textAlign = "center";
     ctx.fillText(label, bx, by);
   }
 
-  // Layer 1: Seamless scrolling dark ruined-Earth ground outside the hull
-  function drawScrollingGround(scrollX) {
+  function drawScrollingGround(scrollX, vignetteAlpha) {
     const gImg = assets.groundImg;
     const gw = 384;
     const gh = 384;
-    // Scroll smoothly along the 2:1 isometric forward direction (-2, -1)
     const ox = -((scrollX * 2) % gw);
     const oy = -((scrollX * 1) % gh);
     ctx.imageSmoothingEnabled = true;
@@ -70,20 +78,21 @@ export function createRenderer(canvas, assets) {
         ctx.drawImage(gImg, x, y, gw, gh);
       }
     }
-    // Subtle dark atmospheric vignette around outer wasteland
-    const vig = ctx.createRadialGradient(
-      canvas.width / 2, canvas.height / 2, 140,
-      canvas.width / 2, canvas.height / 2, 560
-    );
-    vig.addColorStop(0, "rgba(0, 0, 0, 0.08)");
-    vig.addColorStop(1, "rgba(4, 6, 10, 0.72)");
-    ctx.fillStyle = vig;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (vignetteAlpha > 0.01) {
+      const rOuter = Math.hypot(canvas.width, canvas.height) * 0.55;
+      const vig = ctx.createRadialGradient(
+        canvas.width / 2, canvas.height / 2, rOuter * 0.25,
+        canvas.width / 2, canvas.height / 2, rOuter
+      );
+      vig.addColorStop(0, "rgba(0, 0, 0, 0)");
+      vig.addColorStop(1, `rgba(4, 6, 10, ${vignetteAlpha.toFixed(2)})`);
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
   }
 
-  // Layer 2: Modular 2:1 isometric Nano Banana deck tile + chunky hull slab thickness
   function drawDeckTile(getTile, tx, ty, tile, shakeY) {
-    const { sx, sy } = worldToScreen(tx, ty);
+    const { sx, sy } = worldToScreen(tx, ty, canvas.width, canvas.height);
     const y = sy + shakeY;
     const hw = TILE_W / 2;
     const hh = TILE_H / 2;
@@ -91,7 +100,6 @@ export function createRenderer(canvas, assets) {
     const swVoid = getTile(tx, ty + 1) === TILE_VOID;
     const seVoid = getTile(tx + 1, ty) === TILE_VOID;
 
-    // Ground drop shadow under exposed outer hull edges
     if (swVoid || seVoid) {
       ctx.fillStyle = "rgba(3, 4, 8, 0.55)";
       ctx.beginPath();
@@ -103,7 +111,6 @@ export function createRenderer(canvas, assets) {
       ctx.fill();
     }
 
-    // Thick weathered steel hull underside (SW & SE exposed edges)
     if (swVoid) {
       ctx.beginPath();
       ctx.moveTo(sx - hw, y + hh);
@@ -131,14 +138,12 @@ export function createRenderer(canvas, assets) {
       ctx.stroke();
     }
 
-    // Textured 2:1 isometric Nano Banana diamond tile (deterministic variant per tile)
-    const variant = ((tx * 7 + ty * 13) & 3);
+    const variant = (tx * 7 + ty * 13) & 3;
     const useMoss = tile === TILE_MOSS || tile === TILE_VINES;
     const img = useMoss ? assets.mossTiles[variant] : assets.hullTiles[variant];
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(img, sx - hw, y, TILE_W, TILE_H);
 
-    // Subtle crisp dark bevel along exposed NW/NE rim so hull reads clearly against wasteland
     const nwVoid = getTile(tx, ty - 1) === TILE_VOID;
     const neVoid = getTile(tx - 1, ty) === TILE_VOID;
     ctx.strokeStyle = "rgba(180, 140, 100, 0.22)";
@@ -157,42 +162,93 @@ export function createRenderer(canvas, assets) {
     }
   }
 
-  return function render(s, getTile) {
-    const shakeY = s.driveOn ? Math.sin(s.tick * 0.45) * 1.2 : 0;
-
-    // 1. Scrolling ruined Earth outside the ship
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    drawScrollingGround(s.scrollX);
-
-    // Rear thruster glow when underway
-    if (s.driveOn) {
-      const rear = worldToScreen(1.0, 3.5);
-      const fl = Math.sin(s.tick * 0.35) * 14;
-      drawBloom(rear.sx - 24, rear.sy + shakeY, 76 + fl, "rgba(110, 230, 255, 0.72)", "rgba(35, 130, 210, 0)");
-    }
-
-    // 2. Modular 2:1 isometric ship deck (painter's order back-to-front)
+  function drawIsoDebug(getTile, s, cfg, hoverCell, shakeY) {
+    const hw = TILE_W / 2;
+    const hh = TILE_H / 2;
     for (let ty = 0; ty < WORLD_H; ty++) {
       for (let tx = 0; tx < WORLD_W; tx++) {
         const t = getTile(tx, ty);
-        if (t !== TILE_VOID) {
-          drawDeckTile(getTile, tx, ty, t, shakeY);
+        const { sx, sy } = worldToScreen(tx, ty, canvas.width, canvas.height);
+        const y = sy + shakeY;
+
+        if (cfg.debugCollision && t !== TILE_VOID) {
+          const walkable = t === TILE_HULL || t === TILE_MOSS || t === TILE_CONDUIT;
+          ctx.fillStyle = walkable ? "rgba(70, 210, 130, 0.14)" : "rgba(240, 80, 80, 0.28)";
+          ctx.beginPath();
+          ctx.moveTo(sx, y);
+          ctx.lineTo(sx + hw, y + hh);
+          ctx.lineTo(sx, y + TILE_H);
+          ctx.lineTo(sx - hw, y + hh);
+          ctx.closePath();
+          ctx.fill();
+        }
+        if (cfg.debugGrid) {
+          const isHover = hoverCell && hoverCell.tx === tx && hoverCell.ty === ty;
+          ctx.strokeStyle = isHover ? "rgba(255, 210, 110, 0.9)" : (t === TILE_VOID ? "rgba(255,255,255,0.06)" : "rgba(120, 220, 255, 0.28)");
+          ctx.lineWidth = isHover ? 1.5 : 1;
+          ctx.beginPath();
+          ctx.moveTo(sx, y);
+          ctx.lineTo(sx + hw, y + hh);
+          ctx.lineTo(sx, y + TILE_H);
+          ctx.lineTo(sx - hw, y + hh);
+          ctx.closePath();
+          ctx.stroke();
         }
       }
     }
+    if (cfg.debugAnchors) {
+      const pts = [
+        { label: `core d=8.0`, ...worldToScreen(4.5, 3.5, canvas.width, canvas.height) },
+      ];
+      if (s.stage > 0) {
+        pts.push({ label: `player d=${(s.wx + s.wy).toFixed(1)}`, ...worldToScreen(s.wx, s.wy, canvas.width, canvas.height) });
+      }
+      ctx.font = "10px ui-monospace, Menlo, monospace";
+      ctx.textAlign = "left";
+      for (const p of pts) {
+        ctx.strokeStyle = "#ffd166";
+        ctx.beginPath();
+        ctx.moveTo(p.sx - 6, p.sy + shakeY);
+        ctx.lineTo(p.sx + 6, p.sy + shakeY);
+        ctx.moveTo(p.sx, p.sy + shakeY - 6);
+        ctx.lineTo(p.sx, p.sy + shakeY + 6);
+        ctx.stroke();
+        ctx.fillStyle = "#ffd166";
+        ctx.fillText(p.label, p.sx + 8, p.sy + shakeY - 4);
+      }
+    }
+  }
 
-    // 3. True isometric depth sorting (wx + wy) for cut-out Core Reactor + Player!
-    const corePos = worldToScreen(4.5, 3.5);
-    const pPos = worldToScreen(s.wx, s.wy);
+  return function render(s, getTile, cfg, hoverCell) {
+    ensureLightSize();
+    const shakeAmp = cfg.driveShake / 10;
+    const shakeY = s.driveOn ? Math.sin(s.tick * 0.45) * shakeAmp : 0;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawScrollingGround(s.scrollX, cfg.vignette / 100);
+
+    if (s.driveOn) {
+      const rear = worldToScreen(1.0, 3.5, canvas.width, canvas.height);
+      const fl = Math.sin(s.tick * 0.35) * 14;
+      drawBloom(rear.sx - 24, rear.sy + shakeY, 76 + fl, [110, 230, 255], 0.7);
+    }
+
+    for (let ty = 0; ty < WORLD_H; ty++) {
+      for (let tx = 0; tx < WORLD_W; tx++) {
+        const t = getTile(tx, ty);
+        if (t !== TILE_VOID) drawDeckTile(getTile, tx, ty, t, shakeY);
+      }
+    }
+
+    const corePos = worldToScreen(4.5, 3.5, canvas.width, canvas.height);
+    const pPos = worldToScreen(s.wx, s.wy, canvas.width, canvas.height);
 
     const drawables = [
       {
-        // Core Reactor anchored at bottom-center feet (4.5, 3.5)
         depth: 4.5 + 3.5,
         draw: () => {
           const cw = 104;
           const ch = 121;
-          // Ground contact shadow beneath reactor
           ctx.fillStyle = "rgba(4, 6, 10, 0.62)";
           ctx.beginPath();
           ctx.ellipse(corePos.sx, corePos.sy + shakeY + 4, 42, 20, 0, 0, Math.PI * 2);
@@ -240,57 +296,85 @@ export function createRenderer(canvas, assets) {
     drawables.sort((a, b) => a.depth - b.depth);
     for (const d of drawables) d.draw();
 
-    // 4. Unified REPLACED-style lighting pass (glues tiles + props + player together!)
-    const nm = s.darkness / 1000;
+    // Fog / drifting mist layer
+    if (cfg.fog > 0) {
+      const fogAlpha = (cfg.fog / 100) * 0.26;
+      const drift = (s.tick * 0.35) % canvas.width;
+      ctx.fillStyle = `rgba(130, 155, 165, ${fogAlpha.toFixed(3)})`;
+      for (let i = 0; i < 4; i++) {
+        const fx = ((i * 290 - drift) % (canvas.width + 260) + (canvas.width + 260)) % (canvas.width + 260) - 130;
+        const fy = 40 + i * (canvas.height * 0.22);
+        ctx.beginPath();
+        ctx.ellipse(fx, fy, 160, 42, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Lighting & glow pass driven by dev panel config
+    const coreRgb = hexToRgb(cfg.coreColor);
+    const ambRgb = hexToRgb(cfg.ambientColor);
     const pulse = Math.sin(s.tick * 0.09) * 10;
 
     if (s.powerOn) {
-      drawBloom(corePos.sx, corePos.sy - 26 + shakeY, 210 + pulse, "rgba(255, 178, 78, 0.28)", "rgba(230, 100, 35, 0)");
+      drawBloom(corePos.sx, corePos.sy - 26 + shakeY, cfg.coreRadius * 0.78 + pulse, coreRgb, cfg.coreBloom / 100);
     }
 
-    lctx.globalCompositeOperation = "source-over";
-    lctx.clearRect(0, 0, lightCanvas.width, lightCanvas.height);
-    const darkAlpha = s.powerOn ? (0.38 + nm * 0.56) : (0.68 + nm * 0.24);
-    lctx.fillStyle = s.powerOn
-      ? `rgba(4, 6, 12, ${darkAlpha.toFixed(2)})`
-      : `rgba(5, 10, 18, ${darkAlpha.toFixed(2)})`;
-    lctx.fillRect(0, 0, lightCanvas.width, lightCanvas.height);
+    const darkFraction = cfg.overrideDarkness ? (cfg.darkness / 100) : (s.darkness / 1000);
+    if (darkFraction > 0.01) {
+      lctx.globalCompositeOperation = "source-over";
+      lctx.clearRect(0, 0, lightCanvas.width, lightCanvas.height);
+      lctx.fillStyle = `rgba(${ambRgb[0]},${ambRgb[1]},${ambRgb[2]},${(darkFraction * 0.96).toFixed(2)})`;
+      lctx.fillRect(0, 0, lightCanvas.width, lightCanvas.height);
 
-    lctx.globalCompositeOperation = "destination-out";
-    const podPos = worldToScreen(2.5, 3.5);
-    punchLight(podPos.sx, podPos.sy - 10 + shakeY, 92, 0.8);
-    if (s.stage > 0) {
-      punchLight(pPos.sx, pPos.sy - 28 + shakeY, s.powerOn ? 115 : 135, 0.94);
+      lctx.globalCompositeOperation = "destination-out";
+      const podPos = worldToScreen(2.5, 3.5, canvas.width, canvas.height);
+      punchLight(podPos.sx, podPos.sy - 10 + shakeY, 92, 0.8);
+      if (s.stage > 0) {
+        punchLight(pPos.sx, pPos.sy - 28 + shakeY, cfg.lanternRadius, 0.94);
+      }
+      if (s.powerOn) {
+        punchLight(corePos.sx, corePos.sy - 22 + shakeY, cfg.coreRadius + pulse, 1.0);
+      }
+      ctx.drawImage(lightCanvas, 0, 0);
     }
-    if (s.powerOn) {
-      punchLight(corePos.sx, corePos.sy - 22 + shakeY, 290 + pulse, 1.0);
-    }
-    ctx.drawImage(lightCanvas, 0, 0);
 
-    // 5. Diagonal rain streaks & warm core embers
-    ctx.fillStyle = "rgba(185, 210, 225, 0.16)";
-    for (let i = 0; i < 60; i++) {
-      const rx = ((i * 71 + s.tick * 4) % (canvas.width + 40)) - 20;
-      const ry = ((i * 47 + s.tick * 11) % (canvas.height + 40)) - 20;
-      ctx.fillRect(rx, ry, 1, 12);
+    // Weather: configurable rain streaks & rising core embers
+    if (cfg.rainCount > 0 && cfg.rainAlpha > 0) {
+      ctx.strokeStyle = `rgba(185, 210, 225, ${(cfg.rainAlpha / 100).toFixed(2)})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let i = 0; i < cfg.rainCount; i++) {
+        const rx = ((i * 71 + s.tick * (cfg.rainWind * 1.5)) % (canvas.width + 60) + (canvas.width + 60)) % (canvas.width + 60) - 30;
+        const ry = ((i * 47 + s.tick * cfg.rainSpeed) % (canvas.height + 40)) - 20;
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx + cfg.rainWind * 2, ry + 12);
+      }
+      ctx.stroke();
     }
-    if (s.powerOn) {
-      for (let i = 0; i < 8; i++) {
-        const ex = corePos.sx - 12 + ((i * 19 + Math.sin(s.tick * 0.05 + i) * 14) % 24);
-        const ey = corePos.sy - 24 - ((s.tick * 1.1 + i * 23) % 72);
-        ctx.fillStyle = i % 2 === 0 ? "rgba(255, 210, 110, 0.85)" : "rgba(240, 120, 48, 0.72)";
+
+    if (s.powerOn && cfg.embers > 0) {
+      for (let i = 0; i < cfg.embers; i++) {
+        const ex = corePos.sx - 16 + ((i * 19 + Math.sin(s.tick * 0.05 + i) * 16) % 32);
+        const ey = corePos.sy - 24 - ((s.tick * 1.1 + i * 23) % 76);
+        ctx.fillStyle = i % 2 === 0 ? `rgba(${coreRgb[0]},${coreRgb[1]},${coreRgb[2]},0.88)` : "rgba(255, 232, 160, 0.8)";
         ctx.fillRect(Math.floor(ex), Math.floor(ey), 2, 2);
       }
     }
 
-    // 6. Floating in-world interact markers aligned to real tile positions
+    // F1 Iso debug overlays
+    if (cfg.debugGrid || cfg.debugCollision || cfg.debugAnchors) {
+      drawIsoDebug(getTile, s, cfg, hoverCell, shakeY);
+    }
+
+    // Minimal in-world interact prompt
+    const podPos = worldToScreen(2.5, 3.5, canvas.width, canvas.height);
     if (s.prompt === 1) drawWorldMarker(podPos.sx, podPos.sy - 20, "[E] Wake Up", s.tick);
-    else if (s.prompt === 2) drawWorldMarker(corePos.sx, corePos.sy - 88, "[E] Restart 2188 Core", s.tick);
+    else if (s.prompt === 2) drawWorldMarker(corePos.sx, corePos.sy - 88, "[E] Restart Core", s.tick);
     else if (s.prompt === 3) {
-      const vp = worldToScreen(6.5, 3.5);
+      const vp = worldToScreen(6.5, 3.5, canvas.width, canvas.height);
       drawWorldMarker(vp.sx, vp.sy - 20, "[E] Clear Vines", s.tick);
     } else if (s.prompt === 4) {
-      const hp = worldToScreen(7.5, 3.5);
+      const hp = worldToScreen(7.5, 3.5, canvas.width, canvas.height);
       drawWorldMarker(hp.sx, hp.sy - 20, "[E] Engage Drive", s.tick);
     }
   };

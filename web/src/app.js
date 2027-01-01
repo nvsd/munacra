@@ -1,13 +1,9 @@
 import { createRenderer } from "./renderer.js";
+import { screenToWorld } from "./iso.js";
+import { createDefaultConfig, initDevPanel } from "./dev-panel.js";
 
+const viewport = document.getElementById("viewport");
 const canvas = document.getElementById("game");
-const powerPill = document.getElementById("power-pill");
-const drivePill = document.getElementById("drive-pill");
-const btnDark = document.getElementById("btn-dark");
-const btnReset = document.getElementById("btn-reset");
-const objectiveEl = document.getElementById("objective");
-const promptBtn = document.getElementById("prompt-btn");
-const hud = document.getElementById("hud");
 
 const SUB = 100;
 const INPUT_UP = 1;
@@ -16,25 +12,28 @@ const INPUT_LEFT = 4;
 const INPUT_RIGHT = 8;
 const INPUT_INTERACT = 16;
 
-const STAGE_OBJECTIVES = [
-  "2188 Stasis Pod offline — press [E] or move to wake up.",
-  "Ship power dead. Walk to the central Core Reactor and press [E].",
-  "Power restored. Walk toward the bow and clear the overgrown vines [E].",
-  "Path clear. Walk to the bow Helm Console and press [E] to engage drive.",
-  "Drive online. Ancient 2188 rig underway — explore or press [R] to replay.",
-];
-
-const PROMPT_LABELS = {
-  1: "[E] Wake Up",
-  2: "[E] Restart 2188 Core",
-  3: "[E] Clear Overgrown Vines",
-  4: "[E] Engage Ship Drive",
-};
-
 const keys = new Set();
 let interactQueued = false;
 let simApi = null;
 let simHandle = 0n;
+let hoverCell = null;
+
+function resizeCanvas() {
+  const rect = viewport.getBoundingClientRect();
+  canvas.width = Math.max(320, Math.floor(rect.width));
+  canvas.height = Math.max(200, Math.floor(rect.height));
+}
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+canvas.addEventListener("mousemove", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left;
+  const sy = e.clientY - rect.top;
+  const { wx, wy } = screenToWorld(sx, sy, canvas.width, canvas.height);
+  hoverCell = { tx: Math.floor(wx), ty: Math.floor(wy) };
+});
+canvas.addEventListener("mouseleave", () => { hoverCell = null; });
 
 window.addEventListener("keydown", (e) => {
   if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
@@ -42,14 +41,9 @@ window.addEventListener("keydown", (e) => {
   }
   keys.add(e.code);
   if (e.code === "KeyE" || e.code === "Space") interactQueued = true;
-  if (e.code === "KeyT" && simApi) simApi.sim_cycle_darkness(simHandle);
   if (e.code === "KeyR" && simApi) simHandle = simApi.sim_create(2188);
 });
 window.addEventListener("keyup", (e) => keys.delete(e.code));
-
-btnDark.addEventListener("click", () => { if (simApi) simApi.sim_cycle_darkness(simHandle); });
-btnReset.addEventListener("click", () => { if (simApi) simHandle = simApi.sim_create(2188); });
-promptBtn.addEventListener("click", () => { if (simApi) simApi.sim_interact(simHandle); });
 
 function currentInputMask() {
   let mask = 0;
@@ -95,12 +89,14 @@ async function boot() {
     loadImage("/assets/tiles/deck_moss_2.png"),
     loadImage("/assets/tiles/deck_moss_3.png"),
   ]);
+
   const bytes = await wasmRes.arrayBuffer();
   const { instance } = await WebAssembly.instantiate(bytes, {});
   const sim = instance.exports;
   simApi = sim;
   simHandle = sim.sim_create(2188);
 
+  const cfg = createDefaultConfig();
   const renderFrame = createRenderer(canvas, {
     groundImg,
     coreImg,
@@ -108,6 +104,8 @@ async function boot() {
     hullTiles: [hull0, hull1, hull2, hull3],
     mossTiles: [moss0, moss1, moss2, moss3],
   });
+
+  const getTile = (tx, ty) => sim.sim_get_tile(simHandle, tx, ty);
 
   function snapshot() {
     const tick = sim.sim_get_tick(simHandle) >>> 0;
@@ -125,27 +123,18 @@ async function boot() {
     return { tick, stage, powerOn, driveOn, darkness, scrollX, wx, wy, dir, frame, moving, prompt };
   }
 
-  function updateHud(s) {
-    if (s.prompt > 0) {
-      promptBtn.textContent = PROMPT_LABELS[s.prompt] ?? "[E] Interact";
-      promptBtn.classList.add("visible");
-    } else {
-      promptBtn.classList.remove("visible");
-    }
-    objectiveEl.textContent = STAGE_OBJECTIVES[s.stage] ?? "";
-    powerPill.textContent = s.powerOn ? "Power: ON" : "Power: OFF";
-    powerPill.className = `pill ${s.powerOn ? "on" : ""}`;
-    drivePill.textContent = s.driveOn ? "Drive: UNDERWAY" : "Drive: IDLE";
-    drivePill.className = `pill ${s.driveOn ? "on" : ""}`;
-    hud.innerHTML = `tick=${s.tick} · dark=${Math.round((s.darkness / 1000) * 100)}% · <kbd>WASD</kbd> move · <kbd>E</kbd> interact · <kbd>T</kbd> toggle night · <kbd>R</kbd> reset`;
-  }
+  const devPanel = initDevPanel(cfg, {
+    onResize: resizeCanvas,
+    onStepOne: () => { sim.sim_step(simHandle, currentInputMask()); },
+    onInteract: () => { sim.sim_interact(simHandle); },
+    onReset: () => { simHandle = simApi.sim_create(2188); },
+  });
 
-  const getTile = (tx, ty) => sim.sim_get_tile(simHandle, tx, ty);
-
-  function tickAndDraw() {
+  function draw() {
     const s = snapshot();
-    renderFrame(s, getTile);
-    updateHud(s);
+    renderFrame(s, getTile, cfg, hoverCell);
+    const hTxt = hoverCell ? `hover=(${hoverCell.tx},${hoverCell.ty})` : "";
+    devPanel.setReadout(`tick=${s.tick} stage=${s.stage} pwr=${s.powerOn ? 1 : 0} drv=${s.driveOn ? 1 : 0} ${hTxt}`);
     return s;
   }
 
@@ -153,27 +142,24 @@ async function boot() {
   window.advanceTime = (ms, inputMask = 0) => {
     const steps = Math.max(1, Math.round(ms / 16));
     for (let i = 0; i < steps; i++) sim.sim_step(simHandle, inputMask);
-    return tickAndDraw();
+    return draw();
   };
 
   let acc = 0;
   let last = performance.now();
   function loop(now) {
-    acc += Math.min(100, now - last);
+    acc += Math.min(100, now - last) * cfg.simSpeed;
     last = now;
     const mask = currentInputMask();
     while (acc >= 16) {
       sim.sim_step(simHandle, mask);
       acc -= 16;
     }
-    tickAndDraw();
+    draw();
     requestAnimationFrame(loop);
   }
-  tickAndDraw();
+  draw();
   requestAnimationFrame(loop);
 }
 
-boot().catch((err) => {
-  objectiveEl.textContent = `Error: ${err.message}`;
-  console.error(err);
-});
+boot().catch((err) => console.error(err));

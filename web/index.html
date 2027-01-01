@@ -3,124 +3,227 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>munacra — opening scene</title>
+    <title>munacra</title>
     <style>
       * { box-sizing: border-box; margin: 0; padding: 0; }
-      body {
+      html, body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
         background: #06070a;
-        color: #dfd6cc;
+        color: #c9d1d9;
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        min-height: 100vh;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-        padding: 16px;
+        font-size: 11px;
         user-select: none;
       }
-      header {
+      body {
         display: flex;
-        align-items: center;
-        justify-content: space-between;
-        width: 960px;
-        max-width: 98vw;
+        flex-direction: column;
       }
-      .brand { display: flex; align-items: baseline; gap: 10px; }
-      h1 { font-size: 14px; font-weight: 700; letter-spacing: 0.12em; color: #f08a4b; }
-      .sub { font-size: 11px; color: #7e7775; }
-      .controls-top { display: flex; gap: 8px; align-items: center; }
-      .pill {
-        background: #14161c;
-        border: 1px solid #2b2d36;
-        border-radius: 4px;
-        padding: 4px 9px;
-        font-size: 12px;
-        color: #d6cdc4;
-        cursor: pointer;
-        font-family: inherit;
-      }
-      .pill:hover { border-color: #f08a4b; }
-      .pill.on { border-color: #f08a4b; color: #ffd9a8; background: #241712; }
-      .stage {
-        border: 1px solid #242329;
-        border-radius: 4px;
-        overflow: hidden;
-        box-shadow: 0 26px 70px rgba(0, 0, 0, 0.85);
-        background: #050608;
-        line-height: 0;
+      #viewport {
+        flex: 1;
+        min-height: 0;
         position: relative;
+        overflow: hidden;
+        background: #050608;
       }
       canvas#game {
-        width: 960px;
-        height: 540px;
-        max-width: 98vw;
-        height: auto;
-        image-rendering: pixelated;
-        image-rendering: crisp-edges;
+        width: 100%;
+        height: 100%;
         display: block;
       }
-      .bar {
-        width: 960px;
-        max-width: 98vw;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 12px;
-        background: #101217;
-        border: 1px solid #242329;
-        border-radius: 4px;
-        padding: 8px 12px;
-        font-size: 12px;
-      }
-      #objective { color: #f4c974; }
-      #prompt-btn {
-        background: #2b1a12;
-        border: 1px solid #f08a4b;
-        color: #ffe3c4;
-        border-radius: 4px;
-        padding: 4px 10px;
-        font-family: inherit;
-        font-size: 12px;
+      #dock-reopen {
+        position: absolute;
+        right: 10px;
+        bottom: 10px;
+        background: rgba(14, 16, 22, 0.85);
+        color: #9aa5b1;
+        border: 1px solid #2b303a;
+        padding: 3px 8px;
+        font: inherit;
         cursor: pointer;
         display: none;
       }
-      #prompt-btn.visible { display: inline-block; }
-      .hint { font-size: 11px; color: #7e7775; }
-      kbd {
-        background: #1c1e26;
-        border: 1px solid #353742;
-        border-radius: 3px;
-        padding: 1px 4px;
+      #dock-reopen.visible { display: block; }
+      #dev-dock {
+        background: #0d0f14;
+        border-top: 1px solid #242933;
+        padding: 8px 12px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      #dev-dock.collapsed { display: none; }
+      .dock-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        border-bottom: 1px solid #1c2029;
+        padding-bottom: 5px;
+      }
+      .dock-left, .dock-right {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .dock-title {
+        color: #8b949e;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+      #dock-readout {
+        color: #6e7681;
+      }
+      .dock-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(180px, 1fr));
+        gap: 12px;
+      }
+      @media (max-width: 820px) {
+        .dock-grid { grid-template-columns: repeat(2, 1fr); }
+      }
+      .group {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .group-label {
+        color: #7d8590;
         font-size: 10px;
-        color: #efe6dc;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        margin-bottom: 1px;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 82px 1fr 34px;
+        align-items: center;
+        gap: 6px;
+      }
+      .row label {
+        color: #9aa5b1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .row .val {
+        color: #7d8590;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      input[type="range"] {
+        width: 100%;
+        height: 4px;
+        accent-color: #d9823b;
+        cursor: pointer;
+      }
+      input[type="color"] {
+        width: 28px;
+        height: 16px;
+        border: 1px solid #2c323e;
+        background: none;
+        padding: 0;
+        cursor: pointer;
+      }
+      .check-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: #9aa5b1;
+        cursor: pointer;
+      }
+      .btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      button.d-btn {
+        background: #161a22;
+        color: #c9d1d9;
+        border: 1px solid #2a303c;
+        padding: 2px 7px;
+        font: inherit;
+        font-size: 10px;
+        cursor: pointer;
+      }
+      button.d-btn:hover { border-color: #d9823b; }
+      button.d-btn.active {
+        background: #271b12;
+        border-color: #d9823b;
+        color: #ffd9a8;
       }
     </style>
   </head>
   <body>
-    <header>
-      <div class="brand">
-        <h1>MUNACRA</h1>
-        <span class="sub">Blood WASM · 2:1 Isometric · Overgrown 2188 Ship</span>
-      </div>
-      <div class="controls-top">
-        <span id="power-pill" class="pill">Power: OFF</span>
-        <span id="drive-pill" class="pill">Drive: IDLE</span>
-        <button id="btn-dark" class="pill">Toggle Night (T)</button>
-        <button id="btn-reset" class="pill">Reset (R)</button>
-      </div>
-    </header>
-
-    <div class="stage">
-      <canvas id="game" width="960" height="540"></canvas>
+    <div id="viewport">
+      <canvas id="game"></canvas>
+      <button id="dock-reopen">Dev [F2]</button>
     </div>
 
-    <div class="bar">
-      <div id="objective">Stasis pod offline. Press E or move to wake up.</div>
-      <button id="prompt-btn">[E] Interact</button>
-    </div>
-    <div class="hint" id="hud">
-      Move: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrows</kbd> · Interact: <kbd>E</kbd> · Night: <kbd>T</kbd> · Reset: <kbd>R</kbd>
+    <div id="dev-dock">
+      <div class="dock-bar">
+        <div class="dock-left">
+          <span class="dock-title">Dev</span>
+          <span id="dock-readout">tick=0</span>
+        </div>
+        <div class="dock-right">
+          <button class="d-btn" id="preset-dusk">Dusk</button>
+          <button class="d-btn" id="preset-night">Storm Night</button>
+          <button class="d-btn" id="preset-day">Overcast</button>
+          <button class="d-btn" id="btn-copy-json">Copy JSON</button>
+          <button class="d-btn" id="btn-hide-dock">Hide [F2]</button>
+        </div>
+      </div>
+
+      <div class="dock-grid">
+        <div class="group">
+          <div class="group-label">Lighting</div>
+          <div class="row"><label>Darkness</label><input id="ctl-darkness" type="range" min="0" max="100" value="45"><span class="val" id="val-darkness">45%</span></div>
+          <div class="row"><label>Core Glow</label><input id="ctl-core-rad" type="range" min="80" max="420" value="280"><span class="val" id="val-core-rad">280</span></div>
+          <div class="row"><label>Core Bloom</label><input id="ctl-core-int" type="range" min="0" max="100" value="32"><span class="val" id="val-core-int">32%</span></div>
+          <div class="row"><label>Lantern</label><input id="ctl-lantern" type="range" min="0" max="240" value="120"><span class="val" id="val-lantern">120</span></div>
+          <div class="row"><label>Vignette</label><input id="ctl-vignette" type="range" min="0" max="100" value="65"><span class="val" id="val-vignette">65%</span></div>
+          <div class="row"><label>Tint / Core</label><div class="btn-row"><input id="ctl-ambient-col" type="color" value="#050812"><input id="ctl-core-col" type="color" value="#ffb24e"></div><span class="val"></span></div>
+        </div>
+
+        <div class="group">
+          <div class="group-label">Weather</div>
+          <div class="row"><label>Rain Count</label><input id="ctl-rain-count" type="range" min="0" max="180" value="65"><span class="val" id="val-rain-count">65</span></div>
+          <div class="row"><label>Rain Wind</label><input id="ctl-rain-wind" type="range" min="-8" max="8" value="-2"><span class="val" id="val-rain-wind">-2</span></div>
+          <div class="row"><label>Rain Speed</label><input id="ctl-rain-speed" type="range" min="3" max="24" value="11"><span class="val" id="val-rain-speed">11</span></div>
+          <div class="row"><label>Rain Alpha</label><input id="ctl-rain-alpha" type="range" min="0" max="60" value="18"><span class="val" id="val-rain-alpha">18%</span></div>
+          <div class="row"><label>Fog / Mist</label><input id="ctl-fog" type="range" min="0" max="80" value="20"><span class="val" id="val-fog">20%</span></div>
+          <div class="row"><label>Embers</label><input id="ctl-embers" type="range" min="0" max="30" value="10"><span class="val" id="val-embers">10</span></div>
+        </div>
+
+        <div class="group">
+          <div class="group-label">Sim</div>
+          <div class="btn-row">
+            <button class="d-btn" data-speed="0">Pause</button>
+            <button class="d-btn" data-speed="0.5">0.5x</button>
+            <button class="d-btn active" data-speed="1">1x</button>
+            <button class="d-btn" data-speed="2">2x</button>
+            <button class="d-btn" data-speed="4">4x</button>
+            <button class="d-btn" id="btn-step">+1</button>
+          </div>
+          <div class="btn-row">
+            <button class="d-btn" id="btn-interact">Interact [E]</button>
+            <button class="d-btn" id="btn-reset">Reset [R]</button>
+          </div>
+          <div class="row"><label>Drive Shake</label><input id="ctl-shake" type="range" min="0" max="40" value="12"><span class="val" id="val-shake">1.2</span></div>
+        </div>
+
+        <div class="group">
+          <div class="group-label">Debug [F1]</div>
+          <label class="check-row"><input id="dbg-grid" type="checkbox"> 2:1 Iso Grid</label>
+          <label class="check-row"><input id="dbg-coll" type="checkbox"> Walkable / Solid</label>
+          <label class="check-row"><input id="dbg-anchors" type="checkbox"> Foot Anchors & Depth</label>
+          <label class="check-row"><input id="dbg-override-dark" type="checkbox" checked> Override Sim Darkness</label>
+        </div>
+      </div>
     </div>
 
     <script type="module" src="/src/app.js"></script>
