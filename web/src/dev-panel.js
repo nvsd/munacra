@@ -76,7 +76,6 @@ export function initDevPanel(config, callbacks) {
     ["ctl-rain-alpha", "val-rain-alpha", "rainAlpha", (v) => `${v}%`],
     ["ctl-fog", "val-fog", "fog", (v) => `${v}%`],
     ["ctl-embers", "val-embers", "embers", (v) => `${v}`],
-    ["ctl-shake", "val-shake", "driveShake", (v) => (v / 10).toFixed(1)],
   ];
 
   function syncUi() {
@@ -121,13 +120,6 @@ export function initDevPanel(config, callbacks) {
   document.getElementById("btn-step").addEventListener("click", () => callbacks.onStepOne());
   document.getElementById("btn-interact").addEventListener("click", () => callbacks.onInteract());
   document.getElementById("btn-reset").addEventListener("click", () => callbacks.onReset());
-
-  for (const [id, preset] of [["preset-dusk", PRESETS.dusk], ["preset-night", PRESETS.night], ["preset-day", PRESETS.day]]) {
-    document.getElementById(id).addEventListener("click", () => {
-      Object.assign(config, preset);
-      syncUi();
-    });
-  }
 
   const copyBtn = document.getElementById("btn-copy-json");
   copyBtn.addEventListener("click", () => {
