@@ -15,3 +15,9 @@
 3. Get the mobile base moving.
 4. Explore the world, expand the base, and meet/recruit people into the community.
 5. Uncover clues about what happened to Earth and the ship (at the player's own pace).
+
+## Inspiration
+- *Blade Runner*
+- *Do Androids Dream of Electric Sheep?*
+- *Cyberpunk 2077*
+- *Cyberpunk: Edgerunners*

@@ -13,3 +13,9 @@
 ## Player agency
 - Can investigate what happened to the world and the ship.
 - Can also ignore the mystery and just travel, build, upgrade, and hang out.
+
+## Inspiration
+- *Blade Runner*
+- *Do Androids Dream of Electric Sheep?*
+- *Cyberpunk 2077*
+- *Cyberpunk: Edgerunners*

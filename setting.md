@@ -19,3 +19,9 @@
 - Old 2188 cyberpunk tech (conduits, flickering signs/displays, reactors, turrets, cybernetic/industrial hardware) weathered like ruins.
 - A small, warm, lit mobile base moving through or parked in dark terrain at night.
 - Isometric 2:1 camera view.
+
+## Inspiration
+- *Blade Runner*
+- *Do Androids Dream of Electric Sheep?*
+- *Cyberpunk 2077*
+- *Cyberpunk: Edgerunners*
