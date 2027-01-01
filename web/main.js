@@ -1,5 +1,3 @@
-import { CHARACTERS, drawPixelCharacter } from "./sprites.js";
-
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 
@@ -130,17 +128,16 @@ async function loadImage(src) {
 }
 
 async function boot() {
-  const [wasmRes, shipImg] = await Promise.all([
+  const [wasmRes, shipImg, playerSheet] = await Promise.all([
     fetch("/munacra.wasm"),
     loadImage("/assets/ship_opening.jpg"),
+    loadImage("/assets/player_sheet.png"),
   ]);
   const bytes = await wasmRes.arrayBuffer();
   const { instance } = await WebAssembly.instantiate(bytes, {});
   const sim = instance.exports;
   simApi = sim;
   simHandle = sim.sim_create(2188);
-
-  const playerChar = CHARACTERS[0];
 
   function snapshot() {
     const tick = sim.sim_get_tick(simHandle) >>> 0;
@@ -174,11 +171,32 @@ async function boot() {
       drawBloom(248, 72 + shakeY, 64 + fl, "rgba(110, 230, 255, 0.65)", "rgba(35, 130, 210, 0)");
     }
 
-    // 3. Draw crisp tall rim-lit player character (pixel-crisp 2.4x scale)
+    // 3. Draw high-craft transparent cyberpunk drifter sprite (bottom-center foot anchor)
     const pPos = worldToScreen(s.wx, s.wy);
     if (s.stage > 0) {
-      ctx.imageSmoothingEnabled = false;
-      drawPixelCharacter(ctx, playerChar, pPos.sx - 22, pPos.sy - 64 + shakeY, s.dir, s.frame, s.moving, 2.5, true);
+      const cellW = 96;
+      const cellH = 108;
+      const drawW = 78;
+      const drawH = 88;
+      const bob = s.moving ? Math.abs(Math.sin(s.tick * 0.28)) * -4 : Math.sin(s.tick * 0.06) * 0.8;
+      const tilt = s.moving ? Math.sin(s.tick * 0.28) * 0.045 : 0;
+
+      // Soft ground contact shadow beneath boots
+      ctx.fillStyle = "rgba(4, 6, 10, 0.52)";
+      ctx.beginPath();
+      ctx.ellipse(pPos.sx, pPos.sy + shakeY - 1, 16, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.translate(pPos.sx, pPos.sy + shakeY + bob);
+      ctx.rotate(tilt);
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(
+        playerSheet,
+        s.dir * cellW, 0, cellW, cellH,
+        -drawW / 2, -drawH + 4, drawW, drawH
+      );
+      ctx.restore();
     }
 
     // 4. Dynamic cozy-inside / scary-outside lighting pass
