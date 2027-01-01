@@ -70,6 +70,12 @@ export function initDevPanel(config, callbacks) {
   let allAssets = [];
   let activeCategory = "all";
   let selectedAsset = null;
+  let previewFlipX = false;
+  let previewRot = 0;
+
+  function applyPreviewTransform() {
+    previewImg.style.transform = `scaleX(${previewFlipX ? -1 : 1}) rotate(${previewRot}deg)`;
+  }
 
   function activateTab(name) {
     for (const b of tabBtns) b.classList.toggle("active", b.dataset.tab === name);
@@ -96,6 +102,9 @@ export function initDevPanel(config, callbacks) {
 
   function selectAsset(item, cardEl) {
     selectedAsset = item;
+    previewFlipX = false;
+    previewRot = 0;
+    applyPreviewTransform();
     for (const c of assetGrid.querySelectorAll(".asset-card")) c.classList.remove("selected");
     if (cardEl) cardEl.classList.add("selected");
     previewImg.src = item.path;
@@ -151,11 +160,24 @@ export function initDevPanel(config, callbacks) {
   document.getElementById("btn-asset-bg").addEventListener("click", () => {
     previewBox.classList.toggle("solid");
   });
+  document.getElementById("btn-asset-flip").addEventListener("click", () => {
+    previewFlipX = !previewFlipX;
+    applyPreviewTransform();
+  });
+  document.getElementById("btn-asset-rot").addEventListener("click", () => {
+    previewRot = (previewRot + 90) % 360;
+    applyPreviewTransform();
+  });
+  document.getElementById("btn-asset-reset-xf").addEventListener("click", () => {
+    previewFlipX = false;
+    previewRot = 0;
+    applyPreviewTransform();
+  });
   copyAssetBtn.addEventListener("click", () => {
     if (!selectedAsset) return;
     navigator.clipboard?.writeText(selectedAsset.path);
     copyAssetBtn.textContent = "Copied";
-    setTimeout(() => { copyAssetBtn.textContent = "Copy Path"; }, 900);
+    setTimeout(() => { copyAssetBtn.textContent = "Copy"; }, 900);
   });
 
   // Sliders & checkboxes
