@@ -8,6 +8,9 @@ const MIME: Record<string, string> = {
   ".js": "application/javascript; charset=utf-8",
   ".wasm": "application/wasm",
   ".css": "text/css; charset=utf-8",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
 };
 
 const server = Bun.serve({

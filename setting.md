@@ -21,6 +21,7 @@
 - Isometric 2:1 camera view.
 
 ## Inspiration
+- ***REPLACED*** (primary visual/lighting inspiration — `https://store.steampowered.com/app/1663850/REPLACED/`)
 - *Blade Runner*
 - *Do Androids Dream of Electric Sheep?*
 - *Cyberpunk 2077*
