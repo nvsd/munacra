@@ -1,5 +1,15 @@
+const STORAGE_KEY = "munacra_dev_ui_v1";
+
+function loadSavedState() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+  } catch {
+    return {};
+  }
+}
+
 export function createDefaultConfig() {
-  return {
+  const defaults = {
     darkness: 45,
     overrideDarkness: true,
     coreRadius: 280,
@@ -20,17 +30,42 @@ export function createDefaultConfig() {
     debugCollision: false,
     debugAnchors: false,
   };
+  const saved = loadSavedState();
+  return saved.config ? { ...defaults, ...saved.config } : defaults;
 }
 
 export function initDevPanel(config, callbacks) {
   const dock = document.getElementById("dev-dock");
   const reopenBtn = document.getElementById("dock-reopen");
   const readout = document.getElementById("dock-readout");
+  const saved = loadSavedState();
+
+  const uiState = {
+    open: Boolean(saved.open),
+    tab: saved.tab || "sim",
+    height: saved.height || 224,
+    assetCategory: saved.assetCategory || "all",
+  };
+
+  function persist() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...uiState, config }));
+    } catch {
+      // ignore storage quota/privacy errors
+    }
+  }
+
+  function applyDockOpen(isOpen) {
+    uiState.open = isOpen;
+    dock.classList.toggle("collapsed", !isOpen);
+    reopenBtn.classList.toggle("visible", !isOpen);
+    if (uiState.height) dock.style.height = `${uiState.height}px`;
+    callbacks.onResize();
+    persist();
+  }
 
   function toggleDock() {
-    const collapsed = dock.classList.toggle("collapsed");
-    reopenBtn.classList.toggle("visible", collapsed);
-    callbacks.onResize();
+    applyDockOpen(!uiState.open);
   }
 
   document.getElementById("btn-hide-dock").addEventListener("click", toggleDock);
@@ -48,6 +83,7 @@ export function initDevPanel(config, callbacks) {
     if (!resizing) return;
     const maxH = Math.floor(window.innerHeight * 0.75);
     const nextH = Math.max(120, Math.min(maxH, window.innerHeight - e.clientY));
+    uiState.height = nextH;
     dock.style.height = `${nextH}px`;
     callbacks.onResize();
   });
@@ -55,6 +91,7 @@ export function initDevPanel(config, callbacks) {
     if (!resizing) return;
     resizing = false;
     resizer.classList.remove("dragging");
+    persist();
   });
 
   // Single-active-tab switcher (BWF-style bottom dock, zero stacking)
@@ -68,7 +105,7 @@ export function initDevPanel(config, callbacks) {
   };
 
   let allAssets = [];
-  let activeCategory = "all";
+  let activeCategory = uiState.assetCategory;
   let selectedAsset = null;
   let previewFlipX = false;
   let previewRot = 0;
@@ -78,9 +115,11 @@ export function initDevPanel(config, callbacks) {
   }
 
   function activateTab(name) {
+    uiState.tab = name;
     for (const b of tabBtns) b.classList.toggle("active", b.dataset.tab === name);
     for (const [k, el] of Object.entries(panes)) el.classList.toggle("active", k === name);
     if (name === "assets" && allAssets.length === 0) loadAssets();
+    persist();
   }
 
   for (const b of tabBtns) {
@@ -125,6 +164,8 @@ export function initDevPanel(config, callbacks) {
       b.textContent = cat;
       b.addEventListener("click", () => {
         activeCategory = cat;
+        uiState.assetCategory = cat;
+        persist();
         renderAssets();
       });
       assetTabs.appendChild(b);
@@ -216,21 +257,23 @@ export function initDevPanel(config, callbacks) {
     el.addEventListener("input", () => {
       config[key] = Number(el.value);
       valEl.textContent = fmt(config[key]);
+      persist();
     });
   }
 
-  document.getElementById("ctl-ambient-col").addEventListener("input", (e) => { config.ambientColor = e.target.value; });
-  document.getElementById("ctl-core-col").addEventListener("input", (e) => { config.coreColor = e.target.value; });
-  document.getElementById("dbg-grid").addEventListener("change", (e) => { config.debugGrid = e.target.checked; });
-  document.getElementById("dbg-coll").addEventListener("change", (e) => { config.debugCollision = e.target.checked; });
-  document.getElementById("dbg-anchors").addEventListener("change", (e) => { config.debugAnchors = e.target.checked; });
-  document.getElementById("dbg-override-dark").addEventListener("change", (e) => { config.overrideDarkness = e.target.checked; });
+  document.getElementById("ctl-ambient-col").addEventListener("input", (e) => { config.ambientColor = e.target.value; persist(); });
+  document.getElementById("ctl-core-col").addEventListener("input", (e) => { config.coreColor = e.target.value; persist(); });
+  document.getElementById("dbg-grid").addEventListener("change", (e) => { config.debugGrid = e.target.checked; persist(); });
+  document.getElementById("dbg-coll").addEventListener("change", (e) => { config.debugCollision = e.target.checked; persist(); });
+  document.getElementById("dbg-anchors").addEventListener("change", (e) => { config.debugAnchors = e.target.checked; persist(); });
+  document.getElementById("dbg-override-dark").addEventListener("change", (e) => { config.overrideDarkness = e.target.checked; persist(); });
 
   const speedBtns = [...document.querySelectorAll("button[data-speed]")];
   for (const b of speedBtns) {
     b.addEventListener("click", () => {
       config.simSpeed = Number(b.dataset.speed);
       speedBtns.forEach((x) => x.classList.toggle("active", x === b));
+      persist();
     });
   }
 
@@ -260,6 +303,9 @@ export function initDevPanel(config, callbacks) {
   });
 
   syncUi();
+  speedBtns.forEach((x) => x.classList.toggle("active", Number(x.dataset.speed) === config.simSpeed));
+  activateTab(uiState.tab);
+  applyDockOpen(uiState.open);
   return {
     setReadout(text) { readout.textContent = text; },
   };
