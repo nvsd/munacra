@@ -3,11 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>munacra — character studio</title>
+    <title>munacra — opening scene</title>
     <style>
       * { box-sizing: border-box; margin: 0; padding: 0; }
       body {
-        background: #07080b;
+        background: #06070a;
         color: #dfd6cc;
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         min-height: 100vh;
@@ -15,7 +15,7 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 12px;
+        gap: 10px;
         padding: 16px;
         user-select: none;
       }
@@ -41,6 +41,7 @@
         font-family: inherit;
       }
       .pill:hover { border-color: #f08a4b; }
+      .pill.on { border-color: #f08a4b; color: #ffd9a8; background: #241712; }
       .stage {
         border: 1px solid #242329;
         border-radius: 4px;
@@ -48,60 +49,43 @@
         box-shadow: 0 26px 70px rgba(0, 0, 0, 0.85);
         background: #050608;
         line-height: 0;
+        position: relative;
       }
       canvas#game {
         width: 960px;
-        height: 460px;
+        height: 540px;
         max-width: 98vw;
         height: auto;
         image-rendering: pixelated;
         image-rendering: crisp-edges;
         display: block;
       }
-      .bottom-row {
+      .bar {
         width: 960px;
         max-width: 98vw;
         display: flex;
         justify-content: space-between;
         align-items: center;
         gap: 12px;
-        flex-wrap: wrap;
-      }
-      .roster { display: flex; gap: 8px; flex-wrap: wrap; }
-      button.char-btn {
-        background: #14161c;
-        color: #c8bfb6;
-        border: 1px solid #2b2d36;
-        border-radius: 4px;
-        padding: 6px 11px;
-        font-family: inherit;
-        font-size: 12px;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-      }
-      button.char-btn:hover { border-color: #d96b38; }
-      button.char-btn.active {
-        background: #241714;
-        border-color: #f08a4b;
-        color: #ffe3cc;
-      }
-      .inspector {
-        display: flex;
-        align-items: center;
-        gap: 10px;
         background: #101217;
         border: 1px solid #242329;
         border-radius: 4px;
-        padding: 6px 10px;
+        padding: 8px 12px;
+        font-size: 12px;
       }
-      canvas#closeup {
-        width: 240px;
-        height: 76px;
-        image-rendering: pixelated;
-        image-rendering: crisp-edges;
+      #objective { color: #f4c974; }
+      #prompt-btn {
+        background: #2b1a12;
+        border: 1px solid #f08a4b;
+        color: #ffe3c4;
+        border-radius: 4px;
+        padding: 4px 10px;
+        font-family: inherit;
+        font-size: 12px;
+        cursor: pointer;
+        display: none;
       }
+      #prompt-btn.visible { display: inline-block; }
       .hint { font-size: 11px; color: #7e7775; }
       kbd {
         background: #1c1e26;
@@ -116,27 +100,27 @@
   <body>
     <header>
       <div class="brand">
-        <h1>MUNACRA · ISOMETRIC STUDIO</h1>
-        <span class="sub">Blood WASM · 2:1 Isometric · Tall rim-lit silhouettes</span>
+        <h1>MUNACRA</h1>
+        <span class="sub">Blood WASM · 2:1 Isometric · Overgrown 2188 Ship</span>
       </div>
       <div class="controls-top">
-        <button id="btn-rain" class="pill">Rain: ON (R)</button>
-        <button id="btn-light" class="pill">Mood: SODIUM DUSK (T)</button>
+        <span id="power-pill" class="pill">Power: OFF</span>
+        <span id="drive-pill" class="pill">Drive: IDLE</span>
+        <button id="btn-dark" class="pill">Toggle Night (T)</button>
+        <button id="btn-reset" class="pill">Reset (R)</button>
       </div>
     </header>
 
     <div class="stage">
-      <canvas id="game" width="320" height="154"></canvas>
+      <canvas id="game" width="320" height="180"></canvas>
     </div>
 
-    <div class="bottom-row">
-      <div class="roster" id="roster"></div>
-      <div class="inspector">
-        <canvas id="closeup" width="120" height="38"></canvas>
-      </div>
+    <div class="bar">
+      <div id="objective">Stasis pod offline. Press E or move to wake up.</div>
+      <button id="prompt-btn">[E] Interact</button>
     </div>
     <div class="hint" id="hud">
-      Move: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrows</kbd> · Switch: <kbd>1</kbd>–<kbd>4</kbd> · Rain: <kbd>R</kbd> · Mood: <kbd>T</kbd>
+      Move: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrows</kbd> · Interact: <kbd>E</kbd> · Night: <kbd>T</kbd> · Reset: <kbd>R</kbd>
     </div>
 
     <script type="module" src="/main.js"></script>
