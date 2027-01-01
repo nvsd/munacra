@@ -1,7 +1,8 @@
 import { watch } from "fs";
-import { join } from "path";
+import { join, resolve } from "path";
 
 const WEB_DIR = import.meta.dir;
+const ASSETS_DIR = resolve(WEB_DIR, "..", "assets");
 const PORT = Number(process.env.PORT ?? 3000);
 
 const MIME: Record<string, string> = {
@@ -18,7 +19,7 @@ const clients = new Set<ReadableStreamDefaultController<Uint8Array>>();
 const encoder = new TextEncoder();
 
 let reloadTimer: ReturnType<typeof setTimeout> | null = null;
-watch(WEB_DIR, { recursive: true }, () => {
+function scheduleReload() {
   if (reloadTimer) clearTimeout(reloadTimer);
   reloadTimer = setTimeout(() => {
     const payload = encoder.encode("data: reload\n\n");
@@ -30,7 +31,10 @@ watch(WEB_DIR, { recursive: true }, () => {
       }
     }
   }, 80);
-});
+}
+
+watch(WEB_DIR, { recursive: true }, scheduleReload);
+watch(ASSETS_DIR, { recursive: true }, scheduleReload);
 
 const server = Bun.serve({
   port: PORT,
@@ -58,10 +62,13 @@ const server = Bun.serve({
       });
     }
 
-    const rel = url.pathname === "/" ? "index.html" : url.pathname.replace(/^\/+/, "");
-    const file = Bun.file(join(WEB_DIR, rel));
-    const ext = rel.slice(rel.lastIndexOf("."));
-    return new Response(file, {
+    const isAsset = url.pathname.startsWith("/assets/");
+    const filePath = isAsset
+      ? join(ASSETS_DIR, url.pathname.slice("/assets/".length))
+      : join(WEB_DIR, url.pathname === "/" ? "index.html" : url.pathname.replace(/^\/+/, ""));
+    const ext = filePath.slice(filePath.lastIndexOf("."));
+
+    return new Response(Bun.file(filePath), {
       headers: {
         "Content-Type": MIME[ext] ?? "application/octet-stream",
         "Cache-Control": "no-store",

@@ -1,39 +1,23 @@
 # munacra
 
-An **agent-first 2D game engine** written in [Blood](https://github.com/anomalyco/blood), built for deep 2D simulation, colony, automation, and side-scrolling strategy games (*RimWorld*, *Factorio*, *Kingdom Two Crowns*).
+An agent-first 2:1 isometric game in [Blood](https://github.com/anomalyco/blood) — overgrown 2188 cyberpunk mobile-base building, colony management, and tower defense.
 
-There is no GUI scene editor. Worlds are deterministic data, simulation cores are pure Blood (`caps: []`), and coding agents build, step, inspect (text-first), replay, and verify games directly from the CLI.
+## Layout
 
-## Reference Frameworks
-
-`munacra` intentionally combines the best patterns from two open-source agent-first Blood engines:
-
-1. **[gensprite-org/systole](https://github.com/gensprite-org/systole)** — ergonomic agent loop & simplicity
-   - Flat, raylib-style API and JSON-serializable scenes
-   - Engine-owned tick loop with `pause`, `step`, `rewind`, and `replay`
-   - Text-first state inspection (pictures only when text isn't enough)
-   - Blood `needs` / `provide` capability injection for headless test fakes
-2. **[devteapot/bloody](https://github.com/devteapot/bloody)** — high-entity simulation architecture
-   - Pure `caps: []` pluggable domain modules
-   - Generational columnar ECS (`Columns`, `Relation<R>`) and `SpatialGrid2D`
-   - Immediate-mode `Draw2D` (9-slice, SDF text, sprites) + Flexbox/Grid UI layout
-   - `nav` (A* pathfinding + ORCA crowd avoidance)
-   - Formal invariant checks (`verify.spec`) and zero-alloc hot-loop checks in `blood test`
-
-See [DESIGN.md](DESIGN.md) for the full architectural blueprint and [AGENTS.md](AGENTS.md) for coding-agent workflow rules.
+- `pkg/sim/` — Pure Blood (`caps: []`) simulation loop, state machine, collision, and tests (zero art, zero browser deps)
+- `pkg/wasm/` — Thin WASM FFI bridge exporting `pkg/sim` to the browser
+- `assets/` — Art & media (`assets/scenes/`, `assets/sprites/`), completely separate from simulation code
+- `web/` — Thin browser shell (`web/src/app.js` loop/input, `web/src/renderer.js` swappable canvas renderer, `web/src/iso.js` 2:1 projection, `web/dev.ts` Bun dev server with auto-reload)
+- `docs/` — [design.md](docs/design.md), [setting.md](docs/setting.md), [story.md](docs/story.md), [player-character.md](docs/player-character.md)
 
 ## Quickstart
 
-Requires Blood `0.0.28` (`blood --version`).
-
 ```sh
-blood check
-blood test
-blood lint
+blood check && blood test && blood lint
+bun run dev
 ```
 
-## Workspace Layout
+## Reference Engines
 
-- `pkg/sim` — Pure (`caps: []`) deterministic fixed-timestep simulation kernel & text-snapshot primitives
-- `DESIGN.md` — Architecture, reference patterns, and milestone roadmap
-- `AGENTS.md` — Rules and CLI workflow for coding agents
+- [gensprite-org/systole](https://github.com/gensprite-org/systole)
+- [devteapot/bloody](https://github.com/devteapot/bloody)
