@@ -172,16 +172,16 @@ pub fn World.new(seed: u64) -> World {
     tiles[tile_idx(3, 4)] = TILE_COT              // Crappy deteriorated cot against Core Room wall
     tiles[tile_idx(6, 1)] = TILE_KITCHEN          // Cramped rusted micro-kitchenette
     tiles[tile_idx(7, 1)] = TILE_BATHROOM         // Cramped rusted ship bathroom stall
-    tiles[tile_idx(4, 6)] = TILE_LAMP             // Living Quarters Lamp
-    tiles[tile_idx(5, 4)] = TILE_LAMP             // Mid-Deck Lamp
-    tiles[tile_idx(7, 5)] = TILE_LAMP             // Mid-Port Lamp
+    tiles[tile_idx(4, 4)] = TILE_LAMP             // Living Quarters wall bulkhead light (NE wall)
+    tiles[tile_idx(5, 1)] = TILE_LAMP             // Galley / Core doorway wall light (NE wall)
+    tiles[tile_idx(9, 2)] = TILE_LAMP             // Bridge wall bulkhead light (NE wall)
     tiles[tile_idx(HELM_TX, HELM_TY)] = TILE_HELM // Bow Helm Console
 
     // Overgrown vines draped over ship systems
     overgrown[tile_idx(CORE_TX, CORE_TY)] = 1
-    overgrown[tile_idx(4, 6)] = 1
-    overgrown[tile_idx(5, 4)] = 1
-    overgrown[tile_idx(7, 5)] = 1
+    overgrown[tile_idx(4, 4)] = 1
+    overgrown[tile_idx(5, 1)] = 1
+    overgrown[tile_idx(9, 2)] = 1
     overgrown[tile_idx(HELM_TX, HELM_TY)] = 1
 
     // Crashed ship perimeter damage (breached bulkheads & broken railings)
@@ -295,7 +295,7 @@ pub fn World.damaged_remaining(w: World) -> i32 {
 }
 
 pub fn tile_walkable(t: i32) -> bool {
-    t == TILE_HULL || t == TILE_MOSS || t == TILE_CONDUIT
+    t == TILE_HULL || t == TILE_MOSS || t == TILE_CONDUIT || t == TILE_LAMP
 }
 
 fn World.dist_to_tile(w: World, tx: i64, ty: i64) -> i64 {

@@ -1,5 +1,5 @@
 import { createRenderer } from "./renderer.js";
-import { screenToWorld, worldToScreen } from "./iso.js";
+import { screenToWorld, worldToScreen, camDepth } from "./iso.js";
 import { createDefaultConfig, initDevPanel } from "./dev-panel.js";
 
 const viewport = document.getElementById("viewport");
@@ -17,6 +17,7 @@ const TILE_HELM = 7;
 let simApi = null;
 let simHandle = 0n;
 let hoverCell = null;
+let camRot = 0; // 0..3 (Q / E to rotate 90° Sims-style)
 
 let viewW = 960;
 let viewH = 540;
@@ -41,24 +42,24 @@ function pickTile(sx, sy) {
       for (let tx = 0; tx < WORLD_W; tx++) {
         const t = simApi.sim_get_tile(simHandle, tx, ty);
         if (t === TILE_CORE || t === TILE_POD || t === TILE_HELM || t === TILE_LAMP) {
-          props.push({ tx, ty, t, depth: tx + ty });
+          props.push({ tx, ty, t, depth: camDepth(tx + 0.5, ty + 0.5, camRot) });
         }
       }
     }
     props.sort((a, b) => b.depth - a.depth);
     for (const p of props) {
-      const pos = worldToScreen(p.tx + 0.5, p.ty + 0.5, viewW, viewH);
+      const pos = worldToScreen(p.tx + 0.5, p.ty + 0.5, viewW, viewH, camRot);
       let hw = 44, top = 76, bot = 18;
       if (p.t === TILE_CORE) { hw = 46; top = 96; bot = 20; }
-      else if (p.t === TILE_POD) { hw = 52; top = 66; bot = 20; }
+      else if (p.t === TILE_POD) { hw = 36; top = 104; bot = 16; }
       else if (p.t === TILE_HELM) { hw = 46; top = 72; bot = 20; }
-      else if (p.t === TILE_LAMP) { hw = 24; top = 88; bot = 10; }
+      else if (p.t === TILE_LAMP) { hw = 28; top = 92; bot = 8; }
       if (sx >= pos.sx - hw && sx <= pos.sx + hw && sy >= pos.sy - top && sy <= pos.sy + bot) {
         return { tx: p.tx, ty: p.ty };
       }
     }
   }
-  const { wx, wy } = screenToWorld(sx, sy, viewW, viewH);
+  const { wx, wy } = screenToWorld(sx, sy, viewW, viewH, camRot);
   return { tx: Math.floor(wx), ty: Math.floor(wy) };
 }
 
@@ -91,6 +92,8 @@ canvas.addEventListener("pointerdown", (e) => {
 
 window.addEventListener("keydown", (e) => {
   if (e.code === "KeyR" && simApi) simHandle = simApi.sim_create(2188);
+  if (e.code === "KeyQ") camRot = (camRot + 3) % 4;
+  if (e.code === "KeyE") camRot = (camRot + 1) % 4;
 });
 
 function loadImage(src) {
@@ -130,7 +133,7 @@ async function boot() {
     loadImage("/assets/props/stasis_pod.png"),
     loadImage("/assets/props/helm_console.png"),
     loadImage("/assets/props/vines_overlay.png"),
-    loadImage("/assets/props/lamp_post.png"),
+    loadImage("/assets/props/wall_light.png"),
     loadImage("/assets/props/hull_wall.png"),
     loadImage("/assets/props/hull_wall_damaged.png"),
     loadImage("/assets/props/hull_railing.png"),
@@ -208,7 +211,7 @@ async function boot() {
     const dmgLeft = sim.sim_get_damaged_remaining(simHandle);
     return {
       tick, stage, powerOn, driveOn, darkness, scrollX,
-      wx, wy, dir, frame, moving,
+      wx, wy, dir, frame, moving, camRot,
       hasTarget, targetTx, targetTy,
       prompt, promptTx, promptTy, vinesLeft, dmgLeft,
     };
@@ -225,11 +228,12 @@ async function boot() {
     const s = snapshot();
     renderFrame(s, getTile, getOvergrown, getDamaged, getInteriorWallNw, getInteriorWallNe, getTileAction, cfg, hoverCell, viewW, viewH, dpr);
     const hTxt = hoverCell ? `hover=(${hoverCell.tx},${hoverCell.ty})` : "";
-    devPanel.setReadout(`tick=${s.tick} stage=${s.stage} vines=${s.vinesLeft} dmg=${s.dmgLeft} pwr=${s.powerOn ? 1 : 0} drv=${s.driveOn ? 1 : 0} ${hTxt}`);
+    devPanel.setReadout(`tick=${s.tick} rot=${camRot * 90}° stage=${s.stage} vines=${s.vinesLeft} dmg=${s.dmgLeft} pwr=${s.powerOn ? 1 : 0} ${hTxt}`);
     return s;
   }
 
   window.render_game_to_text = () => JSON.stringify(snapshot());
+  window.rotateCamera = (delta = 1) => { camRot = ((camRot + delta) % 4 + 4) % 4; return draw(); };
   window.clickTile = (tx, ty) => { sim.sim_click(simHandle, tx, ty); return draw(); };
   window.advanceTime = (ms) => {
     const steps = Math.max(1, Math.round(ms / 16));
