@@ -1,0 +1,17 @@
+# Story
+
+## Opening
+- The player wakes up on a crashed, old ship overgrown with vegetation.
+- The ship is from an era that would look advanced in 2026, now hundreds of years old.
+
+## Premise
+- Earth is roughly 1,000 years in the future.
+- Something happened to the world; the ship has been sitting or moving for hundreds of years.
+- The mystery is optional. The player can piece together what happened while exploring, or just build up their mobile base and community.
+
+## Rough progression (TBD)
+1. Wake up on the overgrown ship.
+2. Restore basic power/light and make the base livable before night.
+3. Get the mobile base moving.
+4. Explore the world, expand the base, and meet/recruit people into the community.
+5. Uncover clues about what happened to Earth and the ship (at the player's own pace).
