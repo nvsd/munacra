@@ -174,6 +174,11 @@ async function boot() {
   let acc = 0;
   let last = performance.now();
   function loop(now) {
+    if (document.hidden) {
+      last = now;
+      requestAnimationFrame(loop);
+      return;
+    }
     acc += Math.min(100, now - last) * cfg.simSpeed;
     last = now;
     const mask = currentInputMask();
@@ -184,6 +189,9 @@ async function boot() {
     draw();
     requestAnimationFrame(loop);
   }
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) last = performance.now();
+  });
   draw();
   requestAnimationFrame(loop);
 }

@@ -18,27 +18,48 @@ function hexToRgb(hex) {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
+function bakeDimmed(img, brightness, saturate) {
+  const c = document.createElement("canvas");
+  c.width = img.naturalWidth || img.width;
+  c.height = img.naturalHeight || img.height;
+  const g = c.getContext("2d");
+  g.filter = `brightness(${brightness}) saturate(${saturate})`;
+  g.drawImage(img, 0, 0);
+  return c;
+}
+
 export function createRenderer(canvas, assets) {
   const ctx = canvas.getContext("2d");
   const lightCanvas = document.createElement("canvas");
   const lctx = lightCanvas.getContext("2d");
 
+  // Pre-bake dimmed prop sprites once at startup (eliminates expensive per-frame ctx.filter)
+  const dimCore = bakeDimmed(assets.coreImg, 0.45, 0.35);
+  const dimHelm = bakeDimmed(assets.helmImg, 0.5, 0.4);
+  const dimLamp = bakeDimmed(assets.lampImg, 0.48, 0.35);
+
+  const LIGHT_SCALE = 0.25;
   function ensureLightSize(w, h) {
-    if (lightCanvas.width !== w || lightCanvas.height !== h) {
-      lightCanvas.width = w;
-      lightCanvas.height = h;
+    const lw = Math.max(64, Math.floor(w * LIGHT_SCALE));
+    const lh = Math.max(64, Math.floor(h * LIGHT_SCALE));
+    if (lightCanvas.width !== lw || lightCanvas.height !== lh) {
+      lightCanvas.width = lw;
+      lightCanvas.height = lh;
     }
   }
 
   function punchLight(x, y, radius, alpha = 1) {
     if (radius <= 1) return;
-    const g = lctx.createRadialGradient(x, y, radius * 0.12, x, y, radius);
+    const sx = x * LIGHT_SCALE;
+    const sy = y * LIGHT_SCALE;
+    const sr = radius * LIGHT_SCALE;
+    const g = lctx.createRadialGradient(sx, sy, sr * 0.12, sx, sy, sr);
     g.addColorStop(0, `rgba(0,0,0,${alpha})`);
     g.addColorStop(0.58, `rgba(0,0,0,${alpha * 0.72})`);
     g.addColorStop(1, "rgba(0,0,0,0)");
     lctx.fillStyle = g;
     lctx.beginPath();
-    lctx.arc(x, y, radius, 0, Math.PI * 2);
+    lctx.arc(sx, sy, sr, 0, Math.PI * 2);
     lctx.fill();
   }
 
@@ -278,11 +299,8 @@ export function createRenderer(canvas, assets) {
               ctx.beginPath();
               ctx.ellipse(pos.sx, pos.sy + shakeY + 4, 42, 20, 0, 0, Math.PI * 2);
               ctx.fill();
-              ctx.save();
-              if (!s.powerOn) ctx.filter = "brightness(0.45) saturate(0.35)";
               ctx.imageSmoothingEnabled = true;
-              ctx.drawImage(assets.coreImg, pos.sx - cw / 2, pos.sy + shakeY - ch + 22, cw, ch);
-              ctx.restore();
+              ctx.drawImage(s.powerOn ? assets.coreImg : dimCore, pos.sx - cw / 2, pos.sy + shakeY - ch + 22, cw, ch);
               if (ov) drawVineDrape(pos.sx, pos.sy + shakeY - 40, 126, 116, false);
             },
           });
@@ -309,11 +327,8 @@ export function createRenderer(canvas, assets) {
               ctx.beginPath();
               ctx.ellipse(pos.sx, pos.sy + shakeY + 5, 40, 18, 0, 0, Math.PI * 2);
               ctx.fill();
-              ctx.save();
-              if (!s.powerOn) ctx.filter = "brightness(0.5) saturate(0.4)";
               ctx.imageSmoothingEnabled = true;
-              ctx.drawImage(assets.helmImg, pos.sx - hw / 2, pos.sy + shakeY - hh + 24, hw, hh);
-              ctx.restore();
+              ctx.drawImage(s.powerOn ? assets.helmImg : dimHelm, pos.sx - hw / 2, pos.sy + shakeY - hh + 24, hw, hh);
               if (ov) drawVineDrape(pos.sx, pos.sy + shakeY - 26, 116, 104, true);
             },
           });
@@ -327,11 +342,8 @@ export function createRenderer(canvas, assets) {
               ctx.beginPath();
               ctx.ellipse(pos.sx, pos.sy + shakeY + 2, 16, 8, 0, 0, Math.PI * 2);
               ctx.fill();
-              ctx.save();
-              if (!s.powerOn || ov) ctx.filter = "brightness(0.48) saturate(0.35)";
               ctx.imageSmoothingEnabled = true;
-              ctx.drawImage(assets.lampImg, pos.sx - lw / 2 - 4, pos.sy + shakeY - lh + 10, lw, lh);
-              ctx.restore();
+              ctx.drawImage((s.powerOn && !ov) ? assets.lampImg : dimLamp, pos.sx - lw / 2 - 4, pos.sy + shakeY - lh + 10, lw, lh);
               if (ov) drawVineDrape(pos.sx - 2, pos.sy + shakeY - 46, 72, 74, flipVine);
             },
           });
