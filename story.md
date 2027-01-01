@@ -2,7 +2,7 @@
 
 ## Opening
 - The player wakes up on a crashed, old ship overgrown with vegetation.
-- The ship is from an era that would look advanced in 2026, now hundreds of years old.
+- The ship uses ~2188-era tech (far-future compared to 2026), now hundreds of years old.
 
 ## Premise
 - Earth is roughly 1,000 years in the future.

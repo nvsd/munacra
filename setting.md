@@ -2,7 +2,7 @@
 
 ## Time and place
 - Earth, roughly 1,000 years in the future (~3026).
-- Technology that would look advanced in 2026 is now old, broken, and overgrown with plants. It looks ancient.
+- Technology from around the year 2188 (far-future compared to 2026) is now old, broken, and overgrown with plants. It looks ancient.
 
 ## The mobile base ("the ship")
 - An old, crashed vehicle/craft that has been around for hundreds of years.
@@ -15,6 +15,6 @@
 
 ## Visual images
 - Futuristic metal hull panels covered in moss, roots, and vines.
-- Old 2026+ tech (conduits, reactors, turrets, steel plating) weathered like ruins.
+- Old 2188-era tech (conduits, reactors, turrets, steel plating) weathered like ruins.
 - A small, warm, lit mobile base moving through or parked in dark terrain at night.
 - Isometric 2:1 camera view.
