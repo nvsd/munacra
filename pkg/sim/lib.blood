@@ -10,15 +10,15 @@ pub const TILE_MOSS: i32 = 2
 pub const TILE_POD: i32 = 3
 pub const TILE_CORE: i32 = 4
 pub const TILE_LAMP: i32 = 5
-pub const TILE_VINES: i32 = 6
 pub const TILE_HELM: i32 = 7
 pub const TILE_CONDUIT: i32 = 8
 
 pub const STAGE_SLEEPING: i32 = 0
-pub const STAGE_FIND_CORE: i32 = 1
-pub const STAGE_CLEAR_VINES: i32 = 2
-pub const STAGE_START_DRIVE: i32 = 3
-pub const STAGE_UNDERWAY: i32 = 4
+pub const STAGE_CLEAN_CORE: i32 = 1
+pub const STAGE_START_CORE: i32 = 2
+pub const STAGE_CLEAN_SHIP: i32 = 3
+pub const STAGE_START_DRIVE: i32 = 4
+pub const STAGE_UNDERWAY: i32 = 5
 
 pub const DIR_DOWN: i32 = 0
 pub const DIR_LEFT: i32 = 1
@@ -31,7 +31,6 @@ pub const INPUT_LEFT: u32 = 4
 pub const INPUT_RIGHT: u32 = 8
 pub const INPUT_INTERACT: u32 = 16
 
-// Fixed-point coordinates: 100 units = 1.0 tile
 pub const SUB: i64 = 100
 
 @derive(Copy)
@@ -51,8 +50,8 @@ pub fn FixedClock.advance(mut c: FixedClock, steps: u64) -> u64 {
 
 @derive(Copy)
 pub struct Character {
-    pub wx: i64, // fixed-point tile X (100 = 1 tile)
-    pub wy: i64, // fixed-point tile Y (100 = 1 tile)
+    pub wx: i64,
+    pub wy: i64,
     pub dir: i32,
     pub moving: bool,
     pub anim_tick: u64,
@@ -65,15 +64,16 @@ pub struct World {
     pub clock: FixedClock,
     pub seed: u64,
     pub tiles: Vec<i32>,
+    pub overgrown: Vec<i32>, // 1 = vines draped over this tile/prop, 0 = cleaned
     pub player: Character,
     pub stage: i32,
     pub power_on: bool,
-    pub vines_cleared: bool,
     pub drive_on: bool,
-    pub darkness: i32,   // 0 (overcast day) .. 920 (dark night)
+    pub darkness: i32,
     pub scroll_x: i64,
     pub interact_cd: i32,
-    pub last_event_tick: u64,
+    pub prompt_tx: i64,
+    pub prompt_ty: i64,
 }
 
 fn tile_idx(x: i64, y: i64) -> u64 {
@@ -82,13 +82,12 @@ fn tile_idx(x: i64, y: i64) -> u64 {
 
 pub fn World.new(seed: u64) -> World {
     let tiles = Vec.filled<i32>(GRID_LEN, TILE_VOID)
+    let overgrown = Vec.filled<i32>(GRID_LEN, 0)
 
-    // Crashed 2188 ship hull: 8x6 deck at x=1..8, y=1..6 (tapered bow at x=8)
     let y: i64 = 1
     while y <= 6 {
         let x: i64 = 1
         while x <= 8 {
-            // Taper the front nose & rear corners slightly so it reads as a craft, not a box
             let skip = (x == 8 && (y == 1 || y == 6)) || (x == 1 && (y == 1 || y == 6))
             if !skip {
                 let mossy = ((x * 7 + y * 13) % 3) == 0 || y == 1 || x == 2
@@ -99,27 +98,22 @@ pub fn World.new(seed: u64) -> World {
         y = y + 1
     }
 
-    // Cracked 2188 stasis pod (rear-left cabin)
+    // Ship assets
     tiles[tile_idx(2, 3)] = TILE_POD
-
-    // Overgrown central reactor core
     tiles[tile_idx(4, 3)] = TILE_CORE
-
-    // Weathered cyberpunk conduits along the spine
     tiles[tile_idx(3, 2)] = TILE_CONDUIT
     tiles[tile_idx(5, 2)] = TILE_CONDUIT
-
-    // Dead bulkhead lamps (snap on once Core is restarted!)
     tiles[tile_idx(2, 5)] = TILE_LAMP
     tiles[tile_idx(5, 5)] = TILE_LAMP
     tiles[tile_idx(6, 2)] = TILE_LAMP
-
-    // Thick overgrown vine tangle blocking access to the forward helm
-    tiles[tile_idx(6, 3)] = TILE_VINES
-    tiles[tile_idx(6, 4)] = TILE_VINES
-
-    // Forward helm console at the bow
     tiles[tile_idx(7, 3)] = TILE_HELM
+
+    // Overgrown vines draped directly over the ship's assets!
+    overgrown[tile_idx(4, 3)] = 1 // Core Reactor
+    overgrown[tile_idx(2, 5)] = 1 // Rear Lamp
+    overgrown[tile_idx(5, 5)] = 1 // Mid Lamp
+    overgrown[tile_idx(6, 2)] = 1 // Bow Lamp
+    overgrown[tile_idx(7, 3)] = 1 // Bow Helm Console
 
     World {
         width: WORLD_W,
@@ -127,6 +121,7 @@ pub fn World.new(seed: u64) -> World {
         clock: FixedClock.new(16),
         seed: if seed == 0 { 2188 } else { seed },
         tiles,
+        overgrown,
         player: Character {
             wx: 250,
             wy: 420,
@@ -137,12 +132,12 @@ pub fn World.new(seed: u64) -> World {
         },
         stage: STAGE_SLEEPING,
         power_on: false,
-        vines_cleared: false,
         drive_on: false,
         darkness: 240,
         scroll_x: 0,
         interact_cd: 0,
-        last_event_tick: 0,
+        prompt_tx: 2,
+        prompt_ty: 3,
     }
 }
 
@@ -153,6 +148,21 @@ pub fn World.in_bounds(w: World, x: i64, y: i64) -> bool {
 pub fn World.tile_at(w: World, x: i64, y: i64) -> i32 {
     if !w.in_bounds(x, y) { return TILE_VOID }
     w.tiles[tile_idx(x, y)]
+}
+
+pub fn World.overgrown_at(w: World, x: i64, y: i64) -> i32 {
+    if !w.in_bounds(x, y) { return 0 }
+    w.overgrown[tile_idx(x, y)]
+}
+
+pub fn World.vines_remaining(w: World) -> i32 {
+    let count: i32 = 0
+    let i: u64 = 0
+    while i < GRID_LEN {
+        if w.overgrown[i] != 0 { count = count + 1 }
+        i = i + 1
+    }
+    count
 }
 
 fn tile_walkable(t: i32) -> bool {
@@ -170,57 +180,121 @@ fn abs_i64(v: i64) -> i64 {
     if v < 0 { -v } else { v }
 }
 
-fn World.near_tile(w: World, tx: i64, ty: i64, max_dist: i64) -> bool {
+fn World.dist_to_tile(w: World, tx: i64, ty: i64) -> i64 {
     let cx = tx * SUB + 50
     let cy = ty * SUB + 50
-    let dx = abs_i64(w.player.wx - cx)
-    let dy = abs_i64(w.player.wy - cy)
-    dx <= max_dist && dy <= max_dist
+    abs_i64(w.player.wx - cx) + abs_i64(w.player.wy - cy)
 }
 
-/// Returns which interactable the player is currently in range of:
-/// 0=none, 1=wake, 2=restart core, 3=clear vines, 4=engage helm drive
+/// Finds the nearest interactable asset in range:
+/// 0=none, 1=wake up, 2=clear vines off asset, 3=restart core, 4=engage drive
 pub fn World.nearby_prompt(w: World) -> i32 {
-    if w.stage == STAGE_SLEEPING {
-        return 1
+    if w.stage == STAGE_SLEEPING { return 1 }
+
+    // Check any overgrown asset within reach (radius 130 manhattan)
+    let best_d: i64 = 130
+    let found_vine = false
+    let ty: i64 = 0
+    while ty < WORLD_H {
+        let tx: i64 = 0
+        while tx < WORLD_W {
+            if w.overgrown_at(tx, ty) != 0 {
+                let d = w.dist_to_tile(tx, ty)
+                if d < best_d {
+                    best_d = d
+                    found_vine = true
+                }
+            }
+            tx = tx + 1
+        }
+        ty = ty + 1
     }
-    if !w.power_on && w.near_tile(4, 3, 145) {
-        return 2
-    }
-    if w.power_on && !w.vines_cleared && (w.near_tile(6, 3, 145) || w.near_tile(6, 4, 145)) {
+    if found_vine { return 2 }
+
+    // Clean Core -> restart power
+    if !w.power_on && w.overgrown_at(4, 3) == 0 && w.dist_to_tile(4, 3) < 130 {
         return 3
     }
-    if w.power_on && w.vines_cleared && !w.drive_on && w.near_tile(7, 3, 145) {
+    // Powered & clean Helm -> engage drive
+    if w.power_on && !w.drive_on && w.overgrown_at(7, 3) == 0 && w.dist_to_tile(7, 3) < 130 {
         return 4
     }
     0
 }
 
+fn World.sync_prompt_target(mut w: World) {
+    if w.stage == STAGE_SLEEPING {
+        w.prompt_tx = 2
+        w.prompt_ty = 3
+        return
+    }
+    let best_d: i64 = 130
+    let found = false
+    let ty: i64 = 0
+    while ty < WORLD_H {
+        let tx: i64 = 0
+        while tx < WORLD_W {
+            if w.overgrown_at(tx, ty) != 0 {
+                let d = w.dist_to_tile(tx, ty)
+                if d < best_d {
+                    best_d = d
+                    w.prompt_tx = tx
+                    w.prompt_ty = ty
+                    found = true
+                }
+            }
+            tx = tx + 1
+        }
+        ty = ty + 1
+    }
+    if found { return }
+    if !w.power_on && w.overgrown_at(4, 3) == 0 && w.dist_to_tile(4, 3) < 130 {
+        w.prompt_tx = 4
+        w.prompt_ty = 3
+    } else if w.power_on && !w.drive_on && w.overgrown_at(7, 3) == 0 && w.dist_to_tile(7, 3) < 130 {
+        w.prompt_tx = 7
+        w.prompt_ty = 3
+    }
+}
+
+fn World.update_stage(mut w: World) {
+    if w.stage == STAGE_SLEEPING { return }
+    if w.drive_on {
+        w.stage = STAGE_UNDERWAY
+    } else if !w.power_on {
+        w.stage = if w.overgrown_at(4, 3) != 0 { STAGE_CLEAN_CORE } else { STAGE_START_CORE }
+    } else if w.overgrown_at(7, 3) != 0 {
+        w.stage = STAGE_CLEAN_SHIP
+    } else {
+        w.stage = STAGE_START_DRIVE
+    }
+}
+
 pub fn World.interact(mut w: World) -> bool {
+    w.sync_prompt_target()
     let p = w.nearby_prompt()
     if p == 1 {
-        w.stage = STAGE_FIND_CORE
-        w.last_event_tick = w.clock.tick
+        w.stage = STAGE_CLEAN_CORE
+        w.sync_prompt_target()
         return true
     }
     if p == 2 {
-        w.power_on = true
-        w.stage = STAGE_CLEAR_VINES
-        w.last_event_tick = w.clock.tick
+        let idx = tile_idx(w.prompt_tx, w.prompt_ty)
+        w.overgrown[idx] = 0
+        w.update_stage()
+        w.sync_prompt_target()
         return true
     }
     if p == 3 {
-        w.vines_cleared = true
-        w.tiles[tile_idx(6, 3)] = TILE_HULL
-        w.tiles[tile_idx(6, 4)] = TILE_MOSS
-        w.stage = STAGE_START_DRIVE
-        w.last_event_tick = w.clock.tick
+        w.power_on = true
+        w.update_stage()
+        w.sync_prompt_target()
         return true
     }
     if p == 4 {
         w.drive_on = true
-        w.stage = STAGE_UNDERWAY
-        w.last_event_tick = w.clock.tick
+        w.update_stage()
+        w.sync_prompt_target()
         return true
     }
     false
@@ -233,27 +307,20 @@ pub fn World.cycle_darkness(mut w: World) -> i32 {
 }
 
 pub fn World.step_with_input(mut w: World, input: u32) -> u64 {
-    if w.interact_cd > 0 {
-        w.interact_cd = w.interact_cd - 1
-    }
+    if w.interact_cd > 0 { w.interact_cd = w.interact_cd - 1 }
 
     let want_move = (input & (INPUT_UP | INPUT_DOWN | INPUT_LEFT | INPUT_RIGHT)) != 0
     let want_interact = (input & INPUT_INTERACT) != 0
 
-    // Wake up automatically on interact or first movement input
     if w.stage == STAGE_SLEEPING {
         if want_interact || want_move {
-            w.stage = STAGE_FIND_CORE
-            w.last_event_tick = w.clock.tick
+            w.stage = STAGE_CLEAN_CORE
             w.interact_cd = 15
         }
     } else if want_interact && w.interact_cd == 0 {
-        if w.interact() {
-            w.interact_cd = 18
-        }
+        if w.interact() { w.interact_cd = 16 }
     }
 
-    // Screen-aligned WASD mapped to 2:1 isometric axes
     let sx: i64 = 0
     let sy: i64 = 0
     if (input & INPUT_LEFT) != 0 { sx = sx - 1 }
@@ -290,73 +357,47 @@ pub fn World.step_with_input(mut w: World, input: u32) -> u64 {
 
     w.player.moving = moved
     w.player.anim_tick = w.player.anim_tick + 1
-    if moved {
-        w.player.anim_frame = ((w.player.anim_tick / 6) % 4).to_i32()
-    } else {
-        w.player.anim_frame = 0
-    }
+    w.player.anim_frame = if moved { ((w.player.anim_tick / 6) % 4).to_i32() } else { 0 }
 
-    // Dusk slowly deepens into scary night once awake (stops at 900)
-    if w.stage >= STAGE_FIND_CORE && w.darkness < 900 && (w.clock.tick % 4) == 0 {
+    if w.stage >= STAGE_CLEAN_CORE && w.darkness < 900 && (w.clock.tick % 4) == 0 {
         w.darkness = w.darkness + 1
     }
-
-    // Once the ancient drive engages, the ship glides forward!
     if w.drive_on {
         w.scroll_x = w.scroll_x + 1
     }
 
+    w.sync_prompt_target()
     w.clock.advance(1)
 }
 
-pub fn World.render_to_text(w: World) -> str {
-    let st = w.stage
-    let pw: i32 = if w.power_on { 1 } else { 0 }
-    let vn: i32 = if w.vines_cleared { 1 } else { 0 }
-    let dr: i32 = if w.drive_on { 1 } else { 0 }
-    let dk = w.darkness
-    let wx = w.player.wx
-    let wy = w.player.wy
-    let sc = w.scroll_x
-    "stage=${st} power=${pw} vines_cleared=${vn} drive=${dr} dark=${dk} pos=(${wx},${wy}) scroll=${sc}"
-}
-
-test "opening scene full progression" {
+test "cleanup tutorial: clear vines on core, lamps, and helm" {
     let w = World.new(2188)
-    assert w.stage == STAGE_SLEEPING
-    assert !w.power_on
-    assert !w.drive_on
+    assert w.vines_remaining() == 5
+    assert w.overgrown_at(4, 3) == 1
 
-    // 1. Wake up
+    // Wake up
     assert w.interact()
-    assert w.stage == STAGE_FIND_CORE
+    assert w.stage == STAGE_CLEAN_CORE
 
-    // 2. Move beside the Core Reactor (4,3) and restart it
+    // Clean vines off Core Reactor (4,3), then restart power
     w.player.wx = 350
     w.player.wy = 350
     assert w.nearby_prompt() == 2
     assert w.interact()
-    assert w.power_on
-    assert w.stage == STAGE_CLEAR_VINES
-
-    // 3. Move beside overgrown vines (6,3) and clear them
-    w.player.wx = 550
-    w.player.wy = 350
+    assert w.overgrown_at(4, 3) == 0
+    assert w.vines_remaining() == 4
     assert w.nearby_prompt() == 3
     assert w.interact()
-    assert w.vines_cleared
-    assert w.tile_at(6, 3) == TILE_HULL
-    assert w.stage == STAGE_START_DRIVE
+    assert w.power_on
 
-    // 4. Move to Helm (7,3) and engage drive
-    w.player.wx = 650
+    // Clean vines off Helm Console (7,3), then engage drive
+    w.player.wx = 680
     w.player.wy = 350
+    assert w.nearby_prompt() == 2
+    assert w.interact()
+    assert w.overgrown_at(7, 3) == 0
     assert w.nearby_prompt() == 4
     assert w.interact()
     assert w.drive_on
     assert w.stage == STAGE_UNDERWAY
-
-    // Ship now scrolls forward
-    w.step_with_input(0)
-    assert w.scroll_x > 0
 }

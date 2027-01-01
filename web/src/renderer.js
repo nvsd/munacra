@@ -223,7 +223,16 @@ export function createRenderer(canvas, assets) {
     }
   }
 
-  return function render(s, getTile, cfg, hoverCell, w, h, dpr = 1) {
+  function drawVineDrape(cx, cy, vw, vh, flipX = false) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (flipX) ctx.scale(-1, 1);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(assets.vinesImg, -vw / 2, -vh / 2, vw, vh);
+    ctx.restore();
+  }
+
+  return function render(s, getTile, getOvergrown, cfg, hoverCell, w, h, dpr = 1) {
     ensureLightSize(w, h);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const shakeAmp = cfg.driveShake / 10;
@@ -251,12 +260,14 @@ export function createRenderer(canvas, assets) {
     const drawables = [];
     const lampLights = [];
 
-    // Populate all modular ship props directly from Blood's tile grid
+    // Populate all modular ship props directly from Blood's tile grid + vine overlays on top
     for (let ty = 0; ty < WORLD_H; ty++) {
       for (let tx = 0; tx < WORLD_W; tx++) {
         const t = getTile(tx, ty);
+        const ov = getOvergrown(tx, ty) !== 0;
         const pos = worldToScreen(tx + 0.5, ty + 0.5, w, h);
         const depth = tx + 0.5 + ty + 0.5;
+        const flipVine = ((tx + ty) % 2) === 1;
 
         if (t === TILE_CORE) {
           drawables.push({
@@ -272,6 +283,7 @@ export function createRenderer(canvas, assets) {
               ctx.imageSmoothingEnabled = true;
               ctx.drawImage(assets.coreImg, pos.sx - cw / 2, pos.sy + shakeY - ch + 22, cw, ch);
               ctx.restore();
+              if (ov) drawVineDrape(pos.sx, pos.sy + shakeY - 40, 126, 116, false);
             },
           });
         } else if (t === TILE_POD) {
@@ -285,6 +297,7 @@ export function createRenderer(canvas, assets) {
               ctx.fill();
               ctx.imageSmoothingEnabled = true;
               ctx.drawImage(assets.podImg, pos.sx - pw / 2, pos.sy + shakeY - ph + 24, pw, ph);
+              if (ov) drawVineDrape(pos.sx, pos.sy + shakeY - 22, 118, 100, flipVine);
             },
           });
         } else if (t === TILE_HELM) {
@@ -301,23 +314,11 @@ export function createRenderer(canvas, assets) {
               ctx.imageSmoothingEnabled = true;
               ctx.drawImage(assets.helmImg, pos.sx - hw / 2, pos.sy + shakeY - hh + 24, hw, hh);
               ctx.restore();
-            },
-          });
-        } else if (t === TILE_VINES) {
-          drawables.push({
-            depth,
-            draw: () => {
-              const vw = 92, vh = 75;
-              ctx.fillStyle = "rgba(4, 6, 10, 0.55)";
-              ctx.beginPath();
-              ctx.ellipse(pos.sx, pos.sy + shakeY + 4, 36, 16, 0, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.imageSmoothingEnabled = true;
-              ctx.drawImage(assets.vinesImg, pos.sx - vw / 2, pos.sy + shakeY - vh + 22, vw, vh);
+              if (ov) drawVineDrape(pos.sx, pos.sy + shakeY - 26, 116, 104, true);
             },
           });
         } else if (t === TILE_LAMP) {
-          lampLights.push({ sx: pos.sx - 8, sy: pos.sy - 62 + shakeY });
+          lampLights.push({ sx: pos.sx - 8, sy: pos.sy - 62 + shakeY, dim: ov });
           drawables.push({
             depth,
             draw: () => {
@@ -327,10 +328,11 @@ export function createRenderer(canvas, assets) {
               ctx.ellipse(pos.sx, pos.sy + shakeY + 2, 16, 8, 0, 0, Math.PI * 2);
               ctx.fill();
               ctx.save();
-              if (!s.powerOn) ctx.filter = "brightness(0.45) saturate(0.3)";
+              if (!s.powerOn || ov) ctx.filter = "brightness(0.48) saturate(0.35)";
               ctx.imageSmoothingEnabled = true;
               ctx.drawImage(assets.lampImg, pos.sx - lw / 2 - 4, pos.sy + shakeY - lh + 10, lw, lh);
               ctx.restore();
+              if (ov) drawVineDrape(pos.sx - 2, pos.sy + shakeY - 46, 72, 74, flipVine);
             },
           });
         }
@@ -392,7 +394,7 @@ export function createRenderer(canvas, assets) {
     if (s.powerOn) {
       drawBloom(corePos.sx, corePos.sy - 26 + shakeY, cfg.coreRadius * 0.78 + pulse, coreRgb, cfg.coreBloom / 100);
       for (const lp of lampLights) {
-        drawBloom(lp.sx, lp.sy, 110, coreRgb, (cfg.coreBloom / 100) * 0.65);
+        if (!lp.dim) drawBloom(lp.sx, lp.sy, 110, coreRgb, (cfg.coreBloom / 100) * 0.65);
       }
     }
 
@@ -412,7 +414,7 @@ export function createRenderer(canvas, assets) {
       if (s.powerOn) {
         punchLight(corePos.sx, corePos.sy - 22 + shakeY, cfg.coreRadius + pulse, 1.0);
         for (const lp of lampLights) {
-          punchLight(lp.sx, lp.sy + 26, 155, 0.92);
+          punchLight(lp.sx, lp.sy + 26, lp.dim ? 72 : 165, lp.dim ? 0.55 : 0.94);
         }
         const helmPos = worldToScreen(7.5, 3.5, w, h);
         punchLight(helmPos.sx, helmPos.sy - 18 + shakeY, 125, 0.85);
@@ -448,16 +450,16 @@ export function createRenderer(canvas, assets) {
       drawIsoDebug(getTile, s, cfg, hoverCell, shakeY, w, h);
     }
 
-    // Minimal in-world interact prompt
-    const podPos = worldToScreen(2.5, 3.5, w, h);
-    if (s.prompt === 1) drawWorldMarker(podPos.sx, podPos.sy - 20, "[E] Wake Up", s.tick);
-    else if (s.prompt === 2) drawWorldMarker(corePos.sx, corePos.sy - 88, "[E] Restart Core", s.tick);
-    else if (s.prompt === 3) {
-      const vp = worldToScreen(6.5, 3.5, w, h);
-      drawWorldMarker(vp.sx, vp.sy - 20, "[E] Clear Vines", s.tick);
-    } else if (s.prompt === 4) {
-      const hp = worldToScreen(7.5, 3.5, w, h);
-      drawWorldMarker(hp.sx, hp.sy - 20, "[E] Engage Drive", s.tick);
+    // Minimal in-world interact prompt positioned over the exact target asset
+    if (s.prompt > 0) {
+      const tp = worldToScreen(s.promptTx + 0.5, s.promptTy + 0.5, w, h);
+      const label =
+        s.prompt === 1 ? "[E] Wake Up" :
+        s.prompt === 2 ? "[E] Clear Vines" :
+        s.prompt === 3 ? "[E] Restart Core" :
+        "[E] Engage Drive";
+      const yOff = (s.promptTx === 4 && s.promptTy === 3) ? 88 : 54;
+      drawWorldMarker(tp.sx, tp.sy - yOff, label, s.tick);
     }
   };
 }

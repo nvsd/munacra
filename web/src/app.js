@@ -92,7 +92,7 @@ async function boot() {
     loadImage("/assets/props/core_reactor.png"),
     loadImage("/assets/props/stasis_pod.png"),
     loadImage("/assets/props/helm_console.png"),
-    loadImage("/assets/props/vines_tangle.png"),
+    loadImage("/assets/props/vines_overlay.png"),
     loadImage("/assets/props/lamp_post.png"),
     loadImage("/assets/sprites/player_sheet.png"),
     loadImage("/assets/tiles/deck_hull_0.png"),
@@ -125,6 +125,7 @@ async function boot() {
   });
 
   const getTile = (tx, ty) => sim.sim_get_tile(simHandle, tx, ty);
+  const getOvergrown = (tx, ty) => sim.sim_get_overgrown(simHandle, tx, ty);
 
   function snapshot() {
     const tick = sim.sim_get_tick(simHandle) >>> 0;
@@ -139,7 +140,10 @@ async function boot() {
     const frame = sim.sim_get_frame(simHandle);
     const moving = sim.sim_is_moving(simHandle) === 1;
     const prompt = sim.sim_get_prompt(simHandle);
-    return { tick, stage, powerOn, driveOn, darkness, scrollX, wx, wy, dir, frame, moving, prompt };
+    const promptTx = sim.sim_get_prompt_tx(simHandle);
+    const promptTy = sim.sim_get_prompt_ty(simHandle);
+    const vinesLeft = sim.sim_get_vines_remaining(simHandle);
+    return { tick, stage, powerOn, driveOn, darkness, scrollX, wx, wy, dir, frame, moving, prompt, promptTx, promptTy, vinesLeft };
   }
 
   const devPanel = initDevPanel(cfg, {
@@ -151,9 +155,9 @@ async function boot() {
 
   function draw() {
     const s = snapshot();
-    renderFrame(s, getTile, cfg, hoverCell, viewW, viewH, dpr);
+    renderFrame(s, getTile, getOvergrown, cfg, hoverCell, viewW, viewH, dpr);
     const hTxt = hoverCell ? `hover=(${hoverCell.tx},${hoverCell.ty})` : "";
-    devPanel.setReadout(`tick=${s.tick} stage=${s.stage} pwr=${s.powerOn ? 1 : 0} drv=${s.driveOn ? 1 : 0} ${hTxt}`);
+    devPanel.setReadout(`tick=${s.tick} stage=${s.stage} vines=${s.vinesLeft} pwr=${s.powerOn ? 1 : 0} drv=${s.driveOn ? 1 : 0} ${hTxt}`);
     return s;
   }
 

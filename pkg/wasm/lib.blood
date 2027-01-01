@@ -126,3 +126,31 @@ pub fn sim_get_tile(handle: u64, x: i32, y: i32) -> i32 {
     let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| { out = w.tile_at(x.to_i64(), y.to_i64()) })
     out
 }
+
+@export("sim_get_overgrown")
+pub fn sim_get_overgrown(handle: u64, x: i32, y: i32) -> i32 {
+    let out: i32 = 0
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| { out = w.overgrown_at(x.to_i64(), y.to_i64()) })
+    out
+}
+
+@export("sim_get_vines_remaining")
+pub fn sim_get_vines_remaining(handle: u64) -> i32 {
+    let out: i32 = 0
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| { out = w.vines_remaining() })
+    out
+}
+
+@export("sim_get_prompt_tx")
+pub fn sim_get_prompt_tx(handle: u64) -> i32 {
+    let out: i32 = 0
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| { out = w.prompt_tx.to_i32() })
+    out
+}
+
+@export("sim_get_prompt_ty")
+pub fn sim_get_prompt_ty(handle: u64) -> i32 {
+    let out: i32 = 0
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| { out = w.prompt_ty.to_i32() })
+    out
+}
