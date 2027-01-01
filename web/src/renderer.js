@@ -58,10 +58,10 @@ export function createRenderer(canvas, assets) {
     const tw = ctx.measureText(label).width;
     ctx.fillStyle = "rgba(10, 12, 18, 0.88)";
     ctx.fillRect(bx - tw / 2 - 7, by - 13, tw + 14, 18);
-    ctx.strokeStyle = "#d9823b";
+    ctx.strokeStyle = "#6e7681";
     ctx.lineWidth = 1;
     ctx.strokeRect(bx - tw / 2 - 7 + 0.5, by - 13 + 0.5, tw + 13, 17);
-    ctx.fillStyle = "#ffe3c4";
+    ctx.fillStyle = "#e6edf3";
     ctx.textAlign = "center";
     ctx.fillText(label, bx, by);
   }
@@ -146,7 +146,7 @@ export function createRenderer(canvas, assets) {
 
     const nwVoid = getTile(tx, ty - 1) === TILE_VOID;
     const neVoid = getTile(tx - 1, ty) === TILE_VOID;
-    ctx.strokeStyle = "rgba(180, 140, 100, 0.22)";
+    ctx.strokeStyle = "rgba(160, 172, 186, 0.16)";
     ctx.lineWidth = 1;
     if (nwVoid) {
       ctx.beginPath();
@@ -184,7 +184,7 @@ export function createRenderer(canvas, assets) {
         }
         if (cfg.debugGrid) {
           const isHover = hoverCell && hoverCell.tx === tx && hoverCell.ty === ty;
-          ctx.strokeStyle = isHover ? "rgba(255, 210, 110, 0.9)" : (t === TILE_VOID ? "rgba(255,255,255,0.06)" : "rgba(120, 220, 255, 0.28)");
+          ctx.strokeStyle = isHover ? "rgba(230, 237, 243, 0.9)" : (t === TILE_VOID ? "rgba(255,255,255,0.06)" : "rgba(139, 148, 158, 0.28)");
           ctx.lineWidth = isHover ? 1.5 : 1;
           ctx.beginPath();
           ctx.moveTo(sx, y);
@@ -206,14 +206,14 @@ export function createRenderer(canvas, assets) {
       ctx.font = "10px ui-monospace, Menlo, monospace";
       ctx.textAlign = "left";
       for (const p of pts) {
-        ctx.strokeStyle = "#ffd166";
+        ctx.strokeStyle = "#c9d1d9";
         ctx.beginPath();
         ctx.moveTo(p.sx - 6, p.sy + shakeY);
         ctx.lineTo(p.sx + 6, p.sy + shakeY);
         ctx.moveTo(p.sx, p.sy + shakeY - 6);
         ctx.lineTo(p.sx, p.sy + shakeY + 6);
         ctx.stroke();
-        ctx.fillStyle = "#ffd166";
+        ctx.fillStyle = "#e6edf3";
         ctx.fillText(p.label, p.sx + 8, p.sy + shakeY - 4);
       }
     }
