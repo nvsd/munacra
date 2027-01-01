@@ -5,8 +5,8 @@ import { createDefaultConfig, initDevPanel } from "./dev-panel.js";
 const viewport = document.getElementById("viewport");
 const canvas = document.getElementById("game");
 
-const WORLD_W = 10;
-const WORLD_H = 8;
+const WORLD_W = 12;
+const WORLD_H = 9;
 const SUB = 100;
 
 const TILE_POD = 3;
@@ -170,6 +170,7 @@ async function boot() {
   const getTile = (tx, ty) => sim.sim_get_tile(simHandle, tx, ty);
   const getOvergrown = (tx, ty) => sim.sim_get_overgrown(simHandle, tx, ty);
   const getDamaged = (tx, ty) => sim.sim_get_damaged(simHandle, tx, ty);
+  const getInteriorWallNw = (tx, ty) => sim.sim_has_interior_wall_nw(simHandle, tx, ty) === 1;
   const getTileAction = (tx, ty) => sim.sim_tile_action(simHandle, tx, ty);
 
   function snapshot() {
@@ -209,7 +210,7 @@ async function boot() {
 
   function draw() {
     const s = snapshot();
-    renderFrame(s, getTile, getOvergrown, getDamaged, getTileAction, cfg, hoverCell, viewW, viewH, dpr);
+    renderFrame(s, getTile, getOvergrown, getDamaged, getInteriorWallNw, getTileAction, cfg, hoverCell, viewW, viewH, dpr);
     const hTxt = hoverCell ? `hover=(${hoverCell.tx},${hoverCell.ty})` : "";
     devPanel.setReadout(`tick=${s.tick} stage=${s.stage} vines=${s.vinesLeft} dmg=${s.dmgLeft} pwr=${s.powerOn ? 1 : 0} drv=${s.driveOn ? 1 : 0} ${hTxt}`);
     return s;

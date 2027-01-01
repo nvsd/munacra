@@ -4,10 +4,10 @@ export const TILE_H = 48;
 export const SLAB_H = 18;
 
 export function getOrigin(canvasW, canvasH) {
-  // Center tile (4.5, 3.5) — the Core Reactor — cleanly in the viewport
+  // Center the 2-room ship (x=1..9, y=1..6 -> center 5.5, 3.5) cleanly in the viewport
   return {
-    ox: Math.round(canvasW / 2 - (4.5 - 3.5) * (TILE_W / 2)),
-    oy: Math.round(canvasH / 2 - (4.5 + 3.5) * (TILE_H / 2)),
+    ox: Math.round(canvasW / 2 - (5.5 - 3.5) * (TILE_W / 2)),
+    oy: Math.round(canvasH / 2 - (5.5 + 3.5) * (TILE_H / 2)),
   };
 }
 

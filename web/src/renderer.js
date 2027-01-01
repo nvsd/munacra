@@ -1,7 +1,7 @@
 import { TILE_W, TILE_H, SLAB_H, worldToScreen } from "./iso.js";
 
-const WORLD_W = 10;
-const WORLD_H = 8;
+const WORLD_W = 12;
+const WORLD_H = 9;
 
 const TILE_VOID = 0;
 const TILE_HULL = 1;
@@ -260,7 +260,7 @@ export function createRenderer(canvas, assets) {
     }
   }
 
-  return function render(s, getTile, getOvergrown, getDamaged, getTileAction, cfg, hoverCell, w, h, dpr = 1) {
+  return function render(s, getTile, getOvergrown, getDamaged, getInteriorWallNw, getTileAction, cfg, hoverCell, w, h, dpr = 1) {
     ensureLightSize(w, h);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const shakeAmp = cfg.driveShake / 10;
@@ -294,13 +294,17 @@ export function createRenderer(canvas, assets) {
       drawDiamondOutline(s.targetTx, s.targetTy, "rgba(230, 237, 243, 0.65)", "rgba(230, 237, 243, 0.08)", 1.25, shakeY, w, h, pulseInset);
     }
 
-    const corePos = worldToScreen(4.5, 3.5, w, h);
+    let corePos = worldToScreen(2.5, 3.5, w, h);
+    let podPos = worldToScreen(5.5, 2.5, w, h);
+    let helmPos = worldToScreen(8.5, 3.5, w, h);
     const pPos = worldToScreen(s.wx, s.wy, w, h);
 
     const drawables = [];
     const lampLights = [];
 
-    // Modular perimeter hull framing: intact or damaged bulkheads on back edges (NE/NW), low railings on front edges (SE/SW)
+    // Modular perimeter & interior hull framing:
+    // - Back exterior edges (NE/NW) + interior partition walls (NW) get armored bulkhead panels
+    // - Front exterior edges (SE/SW) get low industrial safety railings
     for (let ty = 0; ty < WORLD_H; ty++) {
       for (let tx = 0; tx < WORLD_W; tx++) {
         const t = getTile(tx, ty);
@@ -313,6 +317,7 @@ export function createRenderer(canvas, assets) {
 
         const neVoid = getTile(tx, ty - 1) === TILE_VOID;
         const nwVoid = getTile(tx - 1, ty) === TILE_VOID;
+        const nwInterior = getInteriorWallNw(tx, ty);
         const seVoid = getTile(tx + 1, ty) === TILE_VOID;
         const swVoid = getTile(tx, ty + 1) === TILE_VOID;
 
@@ -326,7 +331,8 @@ export function createRenderer(canvas, assets) {
             },
           });
         }
-        if (nwVoid) {
+        if (nwVoid || nwInterior) {
+          const useImg = nwInterior ? assets.hullWallImg : wallImg;
           drawables.push({
             depth: tx + ty - 0.15,
             draw: () => {
@@ -335,7 +341,7 @@ export function createRenderer(canvas, assets) {
               ctx.translate(sx - 24, y + 26 - wh);
               ctx.scale(-1, 1);
               ctx.imageSmoothingEnabled = true;
-              ctx.drawImage(wallImg, -ww / 2, 0, ww, wh);
+              ctx.drawImage(useImg, -ww / 2, 0, ww, wh);
               ctx.restore();
             },
           });
@@ -377,6 +383,7 @@ export function createRenderer(canvas, assets) {
         const flipVine = ((tx + ty) % 2) === 1;
 
         if (t === TILE_CORE) {
+          corePos = pos;
           drawables.push({
             depth,
             draw: () => {
@@ -391,6 +398,7 @@ export function createRenderer(canvas, assets) {
             },
           });
         } else if (t === TILE_POD) {
+          podPos = pos;
           drawables.push({
             depth,
             draw: () => {
@@ -405,6 +413,7 @@ export function createRenderer(canvas, assets) {
             },
           });
         } else if (t === TILE_HELM) {
+          helmPos = pos;
           drawables.push({
             depth,
             draw: () => {
@@ -507,7 +516,6 @@ export function createRenderer(canvas, assets) {
       lctx.fillRect(0, 0, lightCanvas.width, lightCanvas.height);
 
       lctx.globalCompositeOperation = "destination-out";
-      const podPos = worldToScreen(2.5, 3.5, w, h);
       punchLight(podPos.sx, podPos.sy - 10 + shakeY, 108, 0.85);
       if (s.stage > 0) {
         punchLight(pPos.sx, pPos.sy - 28 + shakeY, cfg.lanternRadius, 0.94);
@@ -517,7 +525,6 @@ export function createRenderer(canvas, assets) {
         for (const lp of lampLights) {
           punchLight(lp.sx, lp.sy + 26, lp.dim ? 72 : 165, lp.dim ? 0.55 : 0.94);
         }
-        const helmPos = worldToScreen(7.5, 3.5, w, h);
         punchLight(helmPos.sx, helmPos.sy - 18 + shakeY, 125, 0.85);
       }
       ctx.drawImage(lightCanvas, 0, 0, w, h);
