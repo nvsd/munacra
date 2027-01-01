@@ -1,4 +1,4 @@
-import { TILE_W, TILE_H, SLAB_H, CAM_DIRS, worldToScreen, camDepth } from "./iso.js";
+import { TILE_W, TILE_H, SLAB_H, worldToScreen } from "./iso.js";
 
 const WORLD_W = 12;
 const WORLD_H = 9;
@@ -16,15 +16,6 @@ const TILE_COT = 9;
 const TILE_KITCHEN = 10;
 const TILE_LOCKER = 11;
 const TILE_BATHROOM = 12;
-
-// Rotate 4-way screen-aligned character facing (0=down, 1=left, 2=right, 3=up) by 90° CW steps
-const DIR_CW = [1, 3, 0, 2];
-function rotateDir(dir, rot) {
-  let d = dir;
-  const r = ((rot % 4) + 4) % 4;
-  for (let i = 0; i < r; i++) d = DIR_CW[d];
-  return d;
-}
 
 function hexToRgb(hex) {
   const n = parseInt(hex.replace("#", ""), 16);
@@ -110,7 +101,7 @@ export function createRenderer(canvas, assets) {
     }
   }
 
-  // Sims-style low cutaway wall stub along a front-facing edge (SE or SW)
+  // Sims-style low cutaway wall stub
   function drawCutawayWall(x1, y1, x2, y2, damaged) {
     const stubH = damaged ? 7 : 13;
     ctx.beginPath();
@@ -125,7 +116,6 @@ export function createRenderer(canvas, assets) {
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    // Crisp top bevel cap (classic Sims cutaway cross-section line)
     ctx.beginPath();
     ctx.moveTo(x1, y1 - stubH);
     ctx.lineTo(x2, y2 - stubH);
@@ -134,16 +124,15 @@ export function createRenderer(canvas, assets) {
     ctx.stroke();
   }
 
-  function drawDeckTile(getTile, tx, ty, tile, shakeY, w, h, rot) {
-    const pos = worldToScreen(tx + 0.5, ty + 0.5, w, h, rot);
+  function drawDeckTile(getTile, tx, ty, tile, shakeY, w, h) {
+    const pos = worldToScreen(tx + 0.5, ty + 0.5, w, h);
     const sx = pos.sx;
     const y = pos.sy - TILE_H / 2 + shakeY;
     const hw = TILE_W / 2;
     const hh = TILE_H / 2;
-    const dirs = CAM_DIRS[rot];
 
-    const swVoid = getTile(tx + dirs.sw[0], ty + dirs.sw[1]) === TILE_VOID;
-    const seVoid = getTile(tx + dirs.se[0], ty + dirs.se[1]) === TILE_VOID;
+    const swVoid = getTile(tx, ty + 1) === TILE_VOID;
+    const seVoid = getTile(tx + 1, ty) === TILE_VOID;
 
     if (swVoid || seVoid) {
       ctx.fillStyle = "rgba(3, 4, 8, 0.55)";
@@ -190,8 +179,8 @@ export function createRenderer(canvas, assets) {
     ctx.drawImage(img, sx - hw, y, TILE_W, TILE_H);
   }
 
-  function drawDiamondOutline(tx, ty, strokeStyle, fillStyle, lineWidth, shakeY, w, h, rot, inset = 0) {
-    const pos = worldToScreen(tx + 0.5, ty + 0.5, w, h, rot);
+  function drawDiamondOutline(tx, ty, strokeStyle, fillStyle, lineWidth, shakeY, w, h, inset = 0) {
+    const pos = worldToScreen(tx + 0.5, ty + 0.5, w, h);
     const sx = pos.sx;
     const y = pos.sy - TILE_H / 2 + shakeY;
     const hw = TILE_W / 2 - inset * 2;
@@ -214,20 +203,20 @@ export function createRenderer(canvas, assets) {
     }
   }
 
-  function drawIsoDebug(getTile, s, cfg, hoverCell, shakeY, w, h, rot) {
+  function drawIsoDebug(getTile, cfg, hoverCell, shakeY, w, h) {
     for (let ty = 0; ty < WORLD_H; ty++) {
       for (let tx = 0; tx < WORLD_W; tx++) {
         const t = getTile(tx, ty);
         if (cfg.debugCollision && t !== TILE_VOID) {
           const walkable = t === TILE_HULL || t === TILE_MOSS || t === TILE_CONDUIT || t === TILE_LAMP;
-          drawDiamondOutline(tx, ty, null, walkable ? "rgba(70, 210, 130, 0.14)" : "rgba(240, 80, 80, 0.28)", 0, shakeY, w, h, rot, 0);
+          drawDiamondOutline(tx, ty, null, walkable ? "rgba(70, 210, 130, 0.14)" : "rgba(240, 80, 80, 0.28)", 0, shakeY, w, h, 0);
         }
         if (cfg.debugGrid) {
           const isHover = hoverCell && hoverCell.tx === tx && hoverCell.ty === ty;
           drawDiamondOutline(
             tx, ty,
             isHover ? "rgba(230, 237, 243, 0.9)" : (t === TILE_VOID ? "rgba(255,255,255,0.06)" : "rgba(139, 148, 158, 0.28)"),
-            null, isHover ? 1.5 : 1, shakeY, w, h, rot, 0
+            null, isHover ? 1.5 : 1, shakeY, w, h, 0
           );
         }
       }
@@ -243,22 +232,7 @@ export function createRenderer(canvas, assets) {
     ctx.restore();
   }
 
-  // Checks if there is an interior wall between adjacent tiles (ax,ay) and (bx,by)
-  function hasInteriorBetween(getInteriorWallNw, getInteriorWallNe, ax, ay, bx, by) {
-    if (ay === by) {
-      if (bx === ax + 1) return getInteriorWallNw(bx, ay);
-      if (ax === bx + 1) return getInteriorWallNw(ax, ay);
-    }
-    if (ax === bx) {
-      if (by === ay + 1) return getInteriorWallNe(ax, by);
-      if (ay === by + 1) return getInteriorWallNe(ax, ay);
-    }
-    return false;
-  }
-
   return function render(s, getTile, getOvergrown, getDamaged, getInteriorWallNw, getInteriorWallNe, getTileAction, cfg, hoverCell, w, h, dpr = 1) {
-    const rot = s.camRot || 0;
-    const dirs = CAM_DIRS[rot];
     ensureLightSize(w, h);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const shakeAmp = cfg.driveShake / 10;
@@ -267,17 +241,11 @@ export function createRenderer(canvas, assets) {
     ctx.clearRect(0, 0, w, h);
     drawScrollingGround(s.scrollX, cfg.vignette / 100, w, h);
 
-    // Draw deck tiles sorted back-to-front in current camera rotation
-    const deckTiles = [];
     for (let ty = 0; ty < WORLD_H; ty++) {
       for (let tx = 0; tx < WORLD_W; tx++) {
         const t = getTile(tx, ty);
-        if (t !== TILE_VOID) deckTiles.push({ tx, ty, t, d: camDepth(tx + 0.5, ty + 0.5, rot) });
+        if (t !== TILE_VOID) drawDeckTile(getTile, tx, ty, t, shakeY, w, h);
       }
-    }
-    deckTiles.sort((a, b) => a.d - b.d);
-    for (const dt of deckTiles) {
-      drawDeckTile(getTile, dt.tx, dt.ty, dt.t, shakeY, w, h, rot);
     }
 
     // Subtle hover tile outline & active click-destination indicator
@@ -287,223 +255,241 @@ export function createRenderer(canvas, assets) {
         const hAct = getTileAction(hoverCell.tx, hoverCell.ty);
         const hWalk = ht === TILE_HULL || ht === TILE_MOSS || ht === TILE_CONDUIT || ht === TILE_LAMP;
         if (hAct > 0) {
-          drawDiamondOutline(hoverCell.tx, hoverCell.ty, "rgba(235, 242, 248, 0.58)", "rgba(235, 242, 248, 0.08)", 1.5, shakeY, w, h, rot, 2);
+          drawDiamondOutline(hoverCell.tx, hoverCell.ty, "rgba(235, 242, 248, 0.58)", "rgba(235, 242, 248, 0.08)", 1.5, shakeY, w, h, 2);
         } else if (hWalk && s.stage > 0) {
-          drawDiamondOutline(hoverCell.tx, hoverCell.ty, "rgba(210, 220, 230, 0.28)", "rgba(210, 220, 230, 0.05)", 1, shakeY, w, h, rot, 2);
+          drawDiamondOutline(hoverCell.tx, hoverCell.ty, "rgba(210, 220, 230, 0.28)", "rgba(210, 220, 230, 0.05)", 1, shakeY, w, h, 2);
         }
       }
     }
     if (s.hasTarget) {
       const pulseInset = 10 + Math.sin(s.tick * 0.18) * 3;
-      drawDiamondOutline(s.targetTx, s.targetTy, "rgba(230, 237, 243, 0.65)", "rgba(230, 237, 243, 0.08)", 1.25, shakeY, w, h, rot, pulseInset);
+      drawDiamondOutline(s.targetTx, s.targetTy, "rgba(230, 237, 243, 0.65)", "rgba(230, 237, 243, 0.08)", 1.25, shakeY, w, h, pulseInset);
     }
 
-    let corePos = worldToScreen(3.5, 2.5, w, h, rot);
-    let podPos = worldToScreen(1.5, 4.5, w, h, rot);
-    let helmPos = worldToScreen(8.5, 3.5, w, h, rot);
-    const pPos = worldToScreen(s.wx, s.wy, w, h, rot);
+    let corePos = worldToScreen(3.5, 2.5, w, h);
+    let podPos = worldToScreen(1.5, 4.5, w, h);
+    let helmPos = worldToScreen(8.5, 3.5, w, h);
+    const pPos = worldToScreen(s.wx, s.wy, w, h);
+
+    // Sims-style room cutaway: automatically lower interior walls in front of the player when inside a room
+    const playerInCoreRoom = s.stage > 0 && s.wx >= 2 && s.wx < 5 && s.wy >= 1 && s.wy < 4;
+    const playerInStasisCloset = s.stage > 0 && s.wx >= 1 && s.wx < 2 && s.wy >= 4 && s.wy < 6;
 
     const drawables = [];
     const lampLights = [];
 
-    // Sims-style walls:
-    // - Back-facing edges (camNE, camNW) render FULL-HEIGHT armored bulkheads
-    // - Front-facing edges (camSE, camSW) automatically CUT AWAY to low Sims wall stubs
-    for (const dt of deckTiles) {
-      const { tx, ty, d } = dt;
-      const center = worldToScreen(tx + 0.5, ty + 0.5, w, h, rot);
-      const sx = center.sx;
-      const y = center.sy - TILE_H / 2 + shakeY;
-      const hw = TILE_W / 2;
-      const hh = TILE_H / 2;
-      const isDamaged = getDamaged(tx, ty) !== 0;
+    // Fixed-camera Sims-style walls:
+    // - Back exterior walls (NE/NW) render full height
+    // - Front exterior walls (SE/SW) render as low Sims cutaway stubs
+    // - Interior walls cut down to low stubs automatically when the player steps into the room behind them
+    for (let ty = 0; ty < WORLD_H; ty++) {
+      for (let tx = 0; tx < WORLD_W; tx++) {
+        const t = getTile(tx, ty);
+        if (t === TILE_VOID) continue;
+        const center = worldToScreen(tx + 0.5, ty + 0.5, w, h);
+        const sx = center.sx;
+        const y = center.sy - TILE_H / 2 + shakeY;
+        const hw = TILE_W / 2;
+        const hh = TILE_H / 2;
+        const d = tx + ty + 1;
+        const isDamaged = getDamaged(tx, ty) !== 0;
 
-      const neNx = tx + dirs.ne[0], neNy = ty + dirs.ne[1];
-      const nwNx = tx + dirs.nw[0], nwNy = ty + dirs.nw[1];
-      const seNx = tx + dirs.se[0], seNy = ty + dirs.se[1];
-      const swNx = tx + dirs.sw[0], swNy = ty + dirs.sw[1];
+        const neVoid = getTile(tx, ty - 1) === TILE_VOID;
+        const neInt = getInteriorWallNe(tx, ty);
+        const nwVoid = getTile(tx - 1, ty) === TILE_VOID;
+        const nwInt = getInteriorWallNw(tx, ty);
+        const seVoid = getTile(tx + 1, ty) === TILE_VOID;
+        const swVoid = getTile(tx, ty + 1) === TILE_VOID;
 
-      const neExt = getTile(neNx, neNy) === TILE_VOID;
-      const neInt = !neExt && hasInteriorBetween(getInteriorWallNw, getInteriorWallNe, tx, ty, neNx, neNy);
-      const nwExt = getTile(nwNx, nwNy) === TILE_VOID;
-      const nwInt = !nwExt && hasInteriorBetween(getInteriorWallNw, getInteriorWallNe, tx, ty, nwNx, nwNy);
-      const seExt = getTile(seNx, seNy) === TILE_VOID;
-      const swExt = getTile(swNx, swNy) === TILE_VOID;
-
-      if (neExt || neInt) {
-        const useImg = (neExt && isDamaged) ? assets.hullWallDamagedImg : assets.hullWallImg;
-        drawables.push({
-          depth: d - 0.52,
-          draw: () => {
-            const ww = 56, wh = 92;
-            ctx.imageSmoothingEnabled = true;
-            ctx.drawImage(useImg, sx - 4, y + 26 - wh, ww, wh);
-          },
-        });
-      }
-      if (nwExt || nwInt) {
-        const useImg = (nwExt && isDamaged) ? assets.hullWallDamagedImg : assets.hullWallImg;
-        drawables.push({
-          depth: d - 0.52,
-          draw: () => {
-            const ww = 56, wh = 92;
-            ctx.save();
-            ctx.translate(sx - 24, y + 26 - wh);
-            ctx.scale(-1, 1);
-            ctx.imageSmoothingEnabled = true;
-            ctx.drawImage(useImg, -ww / 2, 0, ww, wh);
-            ctx.restore();
-          },
-        });
-      }
-      if (seExt) {
-        drawables.push({
-          depth: d + 0.52,
-          draw: () => drawCutawayWall(sx + hw, y + hh, sx, y + TILE_H, isDamaged),
-        });
-      }
-      if (swExt) {
-        drawables.push({
-          depth: d + 0.52,
-          draw: () => drawCutawayWall(sx - hw, y + hh, sx, y + TILE_H, isDamaged),
-        });
-      }
-    }
-
-    // Populate all modular ship props & wall-mounted bulkhead lights
-    for (const dt of deckTiles) {
-      const { tx, ty, t, d } = dt;
-      const ov = getOvergrown(tx, ty) !== 0;
-      const pos = worldToScreen(tx + 0.5, ty + 0.5, w, h, rot);
-      const flipVine = ((tx + ty) % 2) === 1;
-
-      if (t === TILE_CORE) {
-        corePos = pos;
-        drawables.push({
-          depth: d,
-          draw: () => {
-            const cw = 104, ch = 121;
-            ctx.fillStyle = "rgba(4, 6, 10, 0.62)";
-            ctx.beginPath();
-            ctx.ellipse(pos.sx, pos.sy + shakeY + 4, 42, 20, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.imageSmoothingEnabled = true;
-            ctx.drawImage(s.powerOn ? assets.coreImg : dimCore, pos.sx - cw / 2, pos.sy + shakeY - ch + 22, cw, ch);
-            if (ov) drawVineDrape(pos.sx, pos.sy + shakeY - 40, 126, 116, false);
-          },
-        });
-      } else if (t === TILE_POD) {
-        podPos = pos;
-        drawables.push({
-          depth: d,
-          draw: () => {
-            const pw = 66, ph = 117;
-            ctx.fillStyle = "rgba(4, 6, 10, 0.58)";
-            ctx.beginPath();
-            ctx.ellipse(pos.sx, pos.sy + shakeY + 4, 28, 13, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.imageSmoothingEnabled = true;
-            ctx.drawImage(assets.podImg, pos.sx - pw / 2 + 4, pos.sy + shakeY - ph + 16, pw, ph);
-            if (ov) drawVineDrape(pos.sx, pos.sy + shakeY - 36, 92, 92, flipVine);
-          },
-        });
-      } else if (t === TILE_COT) {
-        drawables.push({
-          depth: d,
-          draw: () => {
-            const cw = 96, ch = 66;
-            ctx.fillStyle = "rgba(4, 6, 10, 0.52)";
-            ctx.beginPath();
-            ctx.ellipse(pos.sx, pos.sy + shakeY + 4, 38, 17, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.imageSmoothingEnabled = true;
-            ctx.drawImage(assets.cotImg, pos.sx - cw / 2 + 2, pos.sy + shakeY - ch + 20, cw, ch);
-          },
-        });
-      } else if (t === TILE_KITCHEN) {
-        drawables.push({
-          depth: d,
-          draw: () => {
-            const kw = 94, kh = 103;
-            ctx.fillStyle = "rgba(4, 6, 10, 0.55)";
-            ctx.beginPath();
-            ctx.ellipse(pos.sx, pos.sy + shakeY + 5, 38, 17, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.imageSmoothingEnabled = true;
-            ctx.drawImage(assets.kitchenImg, pos.sx - kw / 2 + 4, pos.sy + shakeY - kh + 22, kw, kh);
-          },
-        });
-      } else if (t === TILE_LOCKER) {
-        drawables.push({
-          depth: d,
-          draw: () => {
-            const lw = 56, lh = 101;
-            ctx.fillStyle = "rgba(4, 6, 10, 0.52)";
-            ctx.beginPath();
-            ctx.ellipse(pos.sx, pos.sy + shakeY + 3, 24, 11, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.imageSmoothingEnabled = true;
-            ctx.drawImage(assets.lockerImg, pos.sx - lw / 2 + 4, pos.sy + shakeY - lh + 16, lw, lh);
-          },
-        });
-      } else if (t === TILE_BATHROOM) {
-        drawables.push({
-          depth: d,
-          draw: () => {
-            const bw = 72, bh = 100;
-            ctx.fillStyle = "rgba(4, 6, 10, 0.52)";
-            ctx.beginPath();
-            ctx.ellipse(pos.sx, pos.sy + shakeY + 4, 28, 13, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.imageSmoothingEnabled = true;
-            ctx.drawImage(assets.bathroomImg, pos.sx - bw / 2 + 2, pos.sy + shakeY - bh + 20, bw, bh);
-          },
-        });
-      } else if (t === TILE_HELM) {
-        helmPos = pos;
-        drawables.push({
-          depth: d,
-          draw: () => {
-            const hw = 104, hh = 94;
-            ctx.fillStyle = "rgba(4, 6, 10, 0.58)";
-            ctx.beginPath();
-            ctx.ellipse(pos.sx, pos.sy + shakeY + 5, 40, 18, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.imageSmoothingEnabled = true;
-            ctx.drawImage(s.powerOn ? assets.helmImg : dimHelm, pos.sx - hw / 2, pos.sy + shakeY - hh + 24, hw, hh);
-            if (ov) drawVineDrape(pos.sx, pos.sy + shakeY - 26, 116, 104, true);
-          },
-        });
-      } else if (t === TILE_LAMP) {
-        // Wall-mounted bulkhead sconce on the tile's world-NE wall (y - 1):
-        // Renders on the full wall when that wall is currently back-facing (rot 0 = camNE, rot 3 = camNW)
-        lampLights.push({ sx: pos.sx + 10, sy: pos.sy - 48 + shakeY, dim: ov });
-        if (rot === 0 || rot === 3) {
-          const flipSconce = rot === 3;
-          const wallOffX = flipSconce ? -22 : 22;
-          const wallOffY = -58;
+        if (neVoid || neInt) {
+          const cutInterior = neInt && playerInCoreRoom && ty === 4 && tx >= 2 && tx <= 4;
+          if (cutInterior) {
+            drawables.push({
+              depth: d - 0.52,
+              draw: () => drawCutawayWall(sx, y, sx + hw, y + hh, false),
+            });
+          } else {
+            const useImg = (neVoid && isDamaged) ? assets.hullWallDamagedImg : assets.hullWallImg;
+            drawables.push({
+              depth: d - 0.52,
+              draw: () => {
+                const ww = 56, wh = 92;
+                ctx.imageSmoothingEnabled = true;
+                ctx.drawImage(useImg, sx - 4, y + 26 - wh, ww, wh);
+              },
+            });
+          }
+        }
+        if (nwVoid || nwInt) {
+          const cutInterior = nwInt && (
+            (playerInCoreRoom && tx === 5 && (ty === 1 || ty === 3)) ||
+            (playerInStasisCloset && tx === 2 && ty === 4)
+          );
+          if (cutInterior) {
+            drawables.push({
+              depth: d - 0.52,
+              draw: () => drawCutawayWall(sx, y, sx - hw, y + hh, false),
+            });
+          } else {
+            const useImg = (nwVoid && isDamaged) ? assets.hullWallDamagedImg : assets.hullWallImg;
+            drawables.push({
+              depth: d - 0.52,
+              draw: () => {
+                const ww = 56, wh = 92;
+                ctx.save();
+                ctx.translate(sx - 24, y + 26 - wh);
+                ctx.scale(-1, 1);
+                ctx.imageSmoothingEnabled = true;
+                ctx.drawImage(useImg, -ww / 2, 0, ww, wh);
+                ctx.restore();
+              },
+            });
+          }
+        }
+        if (seVoid) {
           drawables.push({
-            depth: d - 0.45,
-            draw: () => {
-              const sw = 28, sh = 27;
-              ctx.save();
-              ctx.translate(pos.sx + wallOffX, pos.sy + shakeY + wallOffY);
-              if (flipSconce) ctx.scale(-1, 1);
-              ctx.imageSmoothingEnabled = true;
-              ctx.drawImage((s.powerOn && !ov) ? assets.lampImg : dimLamp, -sw / 2, -sh / 2, sw, sh);
-              ctx.restore();
-              if (ov) drawVineDrape(pos.sx + wallOffX, pos.sy + shakeY + wallOffY + 6, 46, 48, flipVine);
-            },
+            depth: d + 0.52,
+            draw: () => drawCutawayWall(sx + hw, y + hh, sx, y + TILE_H, isDamaged),
+          });
+        }
+        if (swVoid) {
+          drawables.push({
+            depth: d + 0.52,
+            draw: () => drawCutawayWall(sx - hw, y + hh, sx, y + TILE_H, isDamaged),
           });
         }
       }
     }
 
+    // Modular ship props & wall-mounted bulkhead lights
+    for (let ty = 0; ty < WORLD_H; ty++) {
+      for (let tx = 0; tx < WORLD_W; tx++) {
+        const t = getTile(tx, ty);
+        if (t === TILE_VOID) continue;
+        const ov = getOvergrown(tx, ty) !== 0;
+        const pos = worldToScreen(tx + 0.5, ty + 0.5, w, h);
+        const d = tx + ty + 1;
+        const flipVine = ((tx + ty) % 2) === 1;
+
+        if (t === TILE_CORE) {
+          corePos = pos;
+          drawables.push({
+            depth: d,
+            draw: () => {
+              const cw = 104, ch = 121;
+              ctx.fillStyle = "rgba(4, 6, 10, 0.62)";
+              ctx.beginPath();
+              ctx.ellipse(pos.sx, pos.sy + shakeY + 4, 42, 20, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.imageSmoothingEnabled = true;
+              ctx.drawImage(s.powerOn ? assets.coreImg : dimCore, pos.sx - cw / 2, pos.sy + shakeY - ch + 22, cw, ch);
+              if (ov) drawVineDrape(pos.sx, pos.sy + shakeY - 40, 126, 116, false);
+            },
+          });
+        } else if (t === TILE_POD) {
+          podPos = pos;
+          drawables.push({
+            depth: d,
+            draw: () => {
+              const pw = 66, ph = 117;
+              ctx.fillStyle = "rgba(4, 6, 10, 0.58)";
+              ctx.beginPath();
+              ctx.ellipse(pos.sx, pos.sy + shakeY + 4, 28, 13, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.imageSmoothingEnabled = true;
+              ctx.drawImage(assets.podImg, pos.sx - pw / 2 + 4, pos.sy + shakeY - ph + 16, pw, ph);
+              if (ov) drawVineDrape(pos.sx, pos.sy + shakeY - 36, 92, 92, flipVine);
+            },
+          });
+        } else if (t === TILE_COT) {
+          drawables.push({
+            depth: d,
+            draw: () => {
+              const cw = 96, ch = 66;
+              ctx.fillStyle = "rgba(4, 6, 10, 0.52)";
+              ctx.beginPath();
+              ctx.ellipse(pos.sx, pos.sy + shakeY + 4, 38, 17, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.imageSmoothingEnabled = true;
+              ctx.drawImage(assets.cotImg, pos.sx - cw / 2 + 2, pos.sy + shakeY - ch + 20, cw, ch);
+            },
+          });
+        } else if (t === TILE_KITCHEN) {
+          drawables.push({
+            depth: d,
+            draw: () => {
+              const kw = 94, kh = 103;
+              ctx.fillStyle = "rgba(4, 6, 10, 0.55)";
+              ctx.beginPath();
+              ctx.ellipse(pos.sx, pos.sy + shakeY + 5, 38, 17, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.imageSmoothingEnabled = true;
+              ctx.drawImage(assets.kitchenImg, pos.sx - kw / 2 + 4, pos.sy + shakeY - kh + 22, kw, kh);
+            },
+          });
+        } else if (t === TILE_LOCKER) {
+          drawables.push({
+            depth: d,
+            draw: () => {
+              const lw = 56, lh = 101;
+              ctx.fillStyle = "rgba(4, 6, 10, 0.52)";
+              ctx.beginPath();
+              ctx.ellipse(pos.sx, pos.sy + shakeY + 3, 24, 11, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.imageSmoothingEnabled = true;
+              ctx.drawImage(assets.lockerImg, pos.sx - lw / 2 + 4, pos.sy + shakeY - lh + 16, lw, lh);
+            },
+          });
+        } else if (t === TILE_BATHROOM) {
+          drawables.push({
+            depth: d,
+            draw: () => {
+              const bw = 72, bh = 100;
+              ctx.fillStyle = "rgba(4, 6, 10, 0.52)";
+              ctx.beginPath();
+              ctx.ellipse(pos.sx, pos.sy + shakeY + 4, 28, 13, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.imageSmoothingEnabled = true;
+              ctx.drawImage(assets.bathroomImg, pos.sx - bw / 2 + 2, pos.sy + shakeY - bh + 20, bw, bh);
+            },
+          });
+        } else if (t === TILE_HELM) {
+          helmPos = pos;
+          drawables.push({
+            depth: d,
+            draw: () => {
+              const hw = 104, hh = 94;
+              ctx.fillStyle = "rgba(4, 6, 10, 0.58)";
+              ctx.beginPath();
+              ctx.ellipse(pos.sx, pos.sy + shakeY + 5, 40, 18, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.imageSmoothingEnabled = true;
+              ctx.drawImage(s.powerOn ? assets.helmImg : dimHelm, pos.sx - hw / 2, pos.sy + shakeY - hh + 24, hw, hh);
+              if (ov) drawVineDrape(pos.sx, pos.sy + shakeY - 26, 116, 104, true);
+            },
+          });
+        } else if (t === TILE_LAMP) {
+          // Wall-mounted bulkhead sconce on the tile's NE wall (hides cleanly if its host interior wall is cut away)
+          lampLights.push({ sx: pos.sx + 10, sy: pos.sy - 48 + shakeY, dim: ov });
+          const hostWallCut = playerInCoreRoom && ty === 4 && tx >= 2 && tx <= 4;
+          if (!hostWallCut) {
+            drawables.push({
+              depth: d - 0.45,
+              draw: () => {
+                const sw = 28, sh = 27;
+                ctx.imageSmoothingEnabled = true;
+                ctx.drawImage((s.powerOn && !ov) ? assets.lampImg : dimLamp, pos.sx + 22 - sw / 2, pos.sy + shakeY - 58 - sh / 2, sw, sh);
+                if (ov) drawVineDrape(pos.sx + 22, pos.sy + shakeY - 52, 46, 48, flipVine);
+              },
+            });
+          }
+        }
+      }
+    }
+
     if (s.stage > 0) {
-      const pDepth = camDepth(s.wx, s.wy, rot);
-      const pDir = rotateDir(s.dir, rot);
       drawables.push({
-        depth: pDepth,
+        depth: s.wx + s.wy,
         draw: () => {
           const cellW = 96;
           const cellH = 108;
@@ -520,13 +506,13 @@ export function createRenderer(canvas, assets) {
           if (s.moving) {
             ctx.drawImage(
               assets.playerWalk,
-              (s.frame % 4) * cellW, pDir * cellH, cellW, cellH,
+              (s.frame % 4) * cellW, s.dir * cellH, cellW, cellH,
               pPos.sx - drawW / 2, pPos.sy + shakeY - drawH + 4, drawW, drawH
             );
           } else {
             ctx.drawImage(
               assets.playerSheet,
-              pDir * cellW, 0, cellW, cellH,
+              s.dir * cellW, 0, cellW, cellH,
               pPos.sx - drawW / 2, pPos.sy + shakeY + breath - drawH + 4, drawW, drawH
             );
           }
@@ -609,7 +595,7 @@ export function createRenderer(canvas, assets) {
     }
 
     if (cfg.debugGrid || cfg.debugCollision || cfg.debugAnchors) {
-      drawIsoDebug(getTile, s, cfg, hoverCell, shakeY, w, h, rot);
+      drawIsoDebug(getTile, cfg, hoverCell, shakeY, w, h);
     }
   };
 }

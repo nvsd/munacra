@@ -1,5 +1,5 @@
 import { createRenderer } from "./renderer.js";
-import { screenToWorld, worldToScreen, camDepth } from "./iso.js";
+import { screenToWorld, worldToScreen } from "./iso.js";
 import { createDefaultConfig, initDevPanel } from "./dev-panel.js";
 
 const viewport = document.getElementById("viewport");
@@ -17,7 +17,6 @@ const TILE_HELM = 7;
 let simApi = null;
 let simHandle = 0n;
 let hoverCell = null;
-let camRot = 0; // 0..3 (Q / E to rotate 90° Sims-style)
 
 let viewW = 960;
 let viewH = 540;
@@ -42,13 +41,13 @@ function pickTile(sx, sy) {
       for (let tx = 0; tx < WORLD_W; tx++) {
         const t = simApi.sim_get_tile(simHandle, tx, ty);
         if (t === TILE_CORE || t === TILE_POD || t === TILE_HELM || t === TILE_LAMP) {
-          props.push({ tx, ty, t, depth: camDepth(tx + 0.5, ty + 0.5, camRot) });
+          props.push({ tx, ty, t, depth: tx + ty });
         }
       }
     }
     props.sort((a, b) => b.depth - a.depth);
     for (const p of props) {
-      const pos = worldToScreen(p.tx + 0.5, p.ty + 0.5, viewW, viewH, camRot);
+      const pos = worldToScreen(p.tx + 0.5, p.ty + 0.5, viewW, viewH);
       let hw = 44, top = 76, bot = 18;
       if (p.t === TILE_CORE) { hw = 46; top = 96; bot = 20; }
       else if (p.t === TILE_POD) { hw = 36; top = 104; bot = 16; }
@@ -59,7 +58,7 @@ function pickTile(sx, sy) {
       }
     }
   }
-  const { wx, wy } = screenToWorld(sx, sy, viewW, viewH, camRot);
+  const { wx, wy } = screenToWorld(sx, sy, viewW, viewH);
   return { tx: Math.floor(wx), ty: Math.floor(wy) };
 }
 
@@ -92,8 +91,6 @@ canvas.addEventListener("pointerdown", (e) => {
 
 window.addEventListener("keydown", (e) => {
   if (e.code === "KeyR" && simApi) simHandle = simApi.sim_create(2188);
-  if (e.code === "KeyQ") camRot = (camRot + 3) % 4;
-  if (e.code === "KeyE") camRot = (camRot + 1) % 4;
 });
 
 function loadImage(src) {
@@ -211,7 +208,7 @@ async function boot() {
     const dmgLeft = sim.sim_get_damaged_remaining(simHandle);
     return {
       tick, stage, powerOn, driveOn, darkness, scrollX,
-      wx, wy, dir, frame, moving, camRot,
+      wx, wy, dir, frame, moving,
       hasTarget, targetTx, targetTy,
       prompt, promptTx, promptTy, vinesLeft, dmgLeft,
     };
@@ -228,12 +225,11 @@ async function boot() {
     const s = snapshot();
     renderFrame(s, getTile, getOvergrown, getDamaged, getInteriorWallNw, getInteriorWallNe, getTileAction, cfg, hoverCell, viewW, viewH, dpr);
     const hTxt = hoverCell ? `hover=(${hoverCell.tx},${hoverCell.ty})` : "";
-    devPanel.setReadout(`tick=${s.tick} rot=${camRot * 90}° stage=${s.stage} vines=${s.vinesLeft} dmg=${s.dmgLeft} pwr=${s.powerOn ? 1 : 0} ${hTxt}`);
+    devPanel.setReadout(`tick=${s.tick} stage=${s.stage} vines=${s.vinesLeft} dmg=${s.dmgLeft} pwr=${s.powerOn ? 1 : 0} ${hTxt}`);
     return s;
   }
 
   window.render_game_to_text = () => JSON.stringify(snapshot());
-  window.rotateCamera = (delta = 1) => { camRot = ((camRot + delta) % 4 + 4) % 4; return draw(); };
   window.clickTile = (tx, ty) => { sim.sim_click(simHandle, tx, ty); return draw(); };
   window.advanceTime = (ms) => {
     const steps = Math.max(1, Math.round(ms / 16));
