@@ -285,12 +285,6 @@ export function createRenderer(canvas, assets) {
     ctx.clearRect(0, 0, w, h);
     drawScrollingGround(s.scrollX, cfg.vignette / 100, w, h);
 
-    if (s.driveOn) {
-      const rear = worldToScreen(1.0, 3.5, w, h);
-      const fl = Math.sin(s.tick * 0.35) * 14;
-      drawBloom(rear.sx - 24, rear.sy + shakeY, 76 + fl, [110, 230, 255], 0.7);
-    }
-
     for (let ty = 0; ty < WORLD_H; ty++) {
       for (let tx = 0; tx < WORLD_W; tx++) {
         const t = getTile(tx, ty);
@@ -321,6 +315,92 @@ export function createRenderer(canvas, assets) {
 
     const drawables = [];
     const lampLights = [];
+
+    // Twin stern thrusters mounted behind the NW rear bulkhead (automatically anchored to stern edge)
+    const thrusterSlots = [
+      { tx: 1, ty: 2.2 },
+      { tx: 1, ty: 4.8 },
+    ];
+    for (const ts of thrusterSlots) {
+      const tp = worldToScreen(ts.tx, ts.ty, w, h);
+      const tw = 96;
+      const th = 73;
+      drawables.push({
+        depth: ts.tx + ts.ty - 0.8,
+        draw: () => {
+          ctx.imageSmoothingEnabled = true;
+          ctx.drawImage(assets.hullThrusterImg, tp.sx - tw + 26, tp.sy + shakeY - th + 24, tw, th);
+          if (s.driveOn) {
+            const fl = Math.sin(s.tick * 0.35 + ts.ty) * 10;
+            drawBloom(tp.sx - 66, tp.sy + shakeY - 22, 62 + fl, [110, 230, 255], 0.72);
+          }
+        },
+      });
+    }
+
+    // Modular perimeter hull framing: tall armored bulkheads on back edges (NE/NW), low safety railings on front edges (SE/SW)
+    for (let ty = 0; ty < WORLD_H; ty++) {
+      for (let tx = 0; tx < WORLD_W; tx++) {
+        const t = getTile(tx, ty);
+        if (t === TILE_VOID) continue;
+        const { sx, sy } = worldToScreen(tx, ty, w, h);
+        const y = sy + shakeY;
+
+        const neVoid = getTile(tx, ty - 1) === TILE_VOID;
+        const nwVoid = getTile(tx - 1, ty) === TILE_VOID;
+        const seVoid = getTile(tx + 1, ty) === TILE_VOID;
+        const swVoid = getTile(tx, ty + 1) === TILE_VOID;
+
+        if (neVoid) {
+          drawables.push({
+            depth: tx + ty - 0.15,
+            draw: () => {
+              const ww = 56, wh = 92;
+              ctx.imageSmoothingEnabled = true;
+              ctx.drawImage(assets.hullWallImg, sx - 4, y + 26 - wh, ww, wh);
+            },
+          });
+        }
+        if (nwVoid) {
+          drawables.push({
+            depth: tx + ty - 0.15,
+            draw: () => {
+              const ww = 56, wh = 92;
+              ctx.save();
+              ctx.translate(sx - 24, y + 26 - wh);
+              ctx.scale(-1, 1);
+              ctx.imageSmoothingEnabled = true;
+              ctx.drawImage(assets.hullWallImg, -ww / 2, 0, ww, wh);
+              ctx.restore();
+            },
+          });
+        }
+        if (seVoid) {
+          drawables.push({
+            depth: tx + ty + 1.15,
+            draw: () => {
+              const rw = 56, rh = 52;
+              ctx.imageSmoothingEnabled = true;
+              ctx.drawImage(assets.hullRailImg, sx - 4, y + TILE_H + 3 - rh, rw, rh);
+            },
+          });
+        }
+        if (swVoid) {
+          drawables.push({
+            depth: tx + ty + 1.15,
+            draw: () => {
+              const rw = 56, rh = 52;
+              ctx.save();
+              ctx.translate(sx - 24, y + TILE_H + 3 - rh);
+              ctx.scale(-1, 1);
+              ctx.imageSmoothingEnabled = true;
+              ctx.drawImage(assets.hullRailImg, -rw / 2, 0, rw, rh);
+              ctx.restore();
+            },
+          });
+        }
+      }
+    }
 
     // Populate all modular ship props directly from Blood's tile grid + vine overlays on top
     for (let ty = 0; ty < WORLD_H; ty++) {
