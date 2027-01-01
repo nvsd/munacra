@@ -74,10 +74,26 @@ function loadImage(src) {
 }
 
 async function boot() {
-  const [wasmRes, shipImg, playerSheet] = await Promise.all([
+  const [
+    wasmRes,
+    groundImg,
+    coreImg,
+    playerSheet,
+    hull0, hull1, hull2, hull3,
+    moss0, moss1, moss2, moss3,
+  ] = await Promise.all([
     fetch("/munacra.wasm"),
-    loadImage("/assets/scenes/ship_opening.jpg"),
+    loadImage("/assets/tiles/ground_ruins.jpg"),
+    loadImage("/assets/props/core_reactor.png"),
     loadImage("/assets/sprites/player_sheet.png"),
+    loadImage("/assets/tiles/deck_hull_0.png"),
+    loadImage("/assets/tiles/deck_hull_1.png"),
+    loadImage("/assets/tiles/deck_hull_2.png"),
+    loadImage("/assets/tiles/deck_hull_3.png"),
+    loadImage("/assets/tiles/deck_moss_0.png"),
+    loadImage("/assets/tiles/deck_moss_1.png"),
+    loadImage("/assets/tiles/deck_moss_2.png"),
+    loadImage("/assets/tiles/deck_moss_3.png"),
   ]);
   const bytes = await wasmRes.arrayBuffer();
   const { instance } = await WebAssembly.instantiate(bytes, {});
@@ -85,7 +101,13 @@ async function boot() {
   simApi = sim;
   simHandle = sim.sim_create(2188);
 
-  const renderFrame = createRenderer(canvas, { shipImg, playerSheet });
+  const renderFrame = createRenderer(canvas, {
+    groundImg,
+    coreImg,
+    playerSheet,
+    hullTiles: [hull0, hull1, hull2, hull3],
+    mossTiles: [moss0, moss1, moss2, moss3],
+  });
 
   function snapshot() {
     const tick = sim.sim_get_tick(simHandle) >>> 0;
@@ -118,9 +140,11 @@ async function boot() {
     hud.innerHTML = `tick=${s.tick} · dark=${Math.round((s.darkness / 1000) * 100)}% · <kbd>WASD</kbd> move · <kbd>E</kbd> interact · <kbd>T</kbd> toggle night · <kbd>R</kbd> reset`;
   }
 
+  const getTile = (tx, ty) => sim.sim_get_tile(simHandle, tx, ty);
+
   function tickAndDraw() {
     const s = snapshot();
-    renderFrame(s);
+    renderFrame(s, getTile);
     updateHud(s);
     return s;
   }

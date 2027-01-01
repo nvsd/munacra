@@ -1,10 +1,13 @@
-// 2:1 isometric projection aligned to the opening ship deck (960x540)
-// Tile (4.5, 3.5) maps to the central Core Reactor at (476, 268).
+// True 2:1 isometric projection for the modular ship grid (10x8 world, hull at x=1..8, y=1..6)
+export const TILE_W = 96;
+export const TILE_H = 48;
+export const SLAB_H = 18;
+export const ORIGIN_X = 430;
+export const ORIGIN_Y = 72;
+
 export function worldToScreen(wx, wy) {
-  const dx = wx - 4.5;
-  const dy = wy - 3.5;
   return {
-    sx: 476 + dx * 82 - dy * 62,
-    sy: 268 + dx * 45 + dy * 34,
+    sx: ORIGIN_X + (wx - wy) * (TILE_W / 2),
+    sy: ORIGIN_Y + (wx + wy) * (TILE_H / 2),
   };
 }
