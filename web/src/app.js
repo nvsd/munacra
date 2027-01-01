@@ -115,6 +115,9 @@ async function boot() {
     hullWallDamagedImg,
     hullRailImg,
     hullRailDamagedImg,
+    cotImg,
+    kitchenImg,
+    lockerImg,
     playerSheet,
     playerWalk,
     hull0, hull1, hull2, hull3,
@@ -131,6 +134,9 @@ async function boot() {
     loadImage("/assets/props/hull_wall_damaged.png"),
     loadImage("/assets/props/hull_railing.png"),
     loadImage("/assets/props/hull_railing_damaged.png"),
+    loadImage("/assets/props/prop_cot.png"),
+    loadImage("/assets/props/prop_kitchenette.png"),
+    loadImage("/assets/props/prop_locker.png"),
     loadImage("/assets/sprites/player_sheet.png"),
     loadImage("/assets/sprites/player_walk.png"),
     loadImage("/assets/tiles/deck_hull_0.png"),
@@ -161,6 +167,9 @@ async function boot() {
     hullWallDamagedImg,
     hullRailImg,
     hullRailDamagedImg,
+    cotImg,
+    kitchenImg,
+    lockerImg,
     playerSheet,
     playerWalk,
     hullTiles: [hull0, hull1, hull2, hull3],
@@ -171,6 +180,7 @@ async function boot() {
   const getOvergrown = (tx, ty) => sim.sim_get_overgrown(simHandle, tx, ty);
   const getDamaged = (tx, ty) => sim.sim_get_damaged(simHandle, tx, ty);
   const getInteriorWallNw = (tx, ty) => sim.sim_has_interior_wall_nw(simHandle, tx, ty) === 1;
+  const getInteriorWallNe = (tx, ty) => sim.sim_has_interior_wall_ne(simHandle, tx, ty) === 1;
   const getTileAction = (tx, ty) => sim.sim_tile_action(simHandle, tx, ty);
 
   function snapshot() {
@@ -210,7 +220,7 @@ async function boot() {
 
   function draw() {
     const s = snapshot();
-    renderFrame(s, getTile, getOvergrown, getDamaged, getInteriorWallNw, getTileAction, cfg, hoverCell, viewW, viewH, dpr);
+    renderFrame(s, getTile, getOvergrown, getDamaged, getInteriorWallNw, getInteriorWallNe, getTileAction, cfg, hoverCell, viewW, viewH, dpr);
     const hTxt = hoverCell ? `hover=(${hoverCell.tx},${hoverCell.ty})` : "";
     devPanel.setReadout(`tick=${s.tick} stage=${s.stage} vines=${s.vinesLeft} dmg=${s.dmgLeft} pwr=${s.powerOn ? 1 : 0} drv=${s.driveOn ? 1 : 0} ${hTxt}`);
     return s;

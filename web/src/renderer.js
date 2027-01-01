@@ -12,6 +12,9 @@ const TILE_LAMP = 5;
 const TILE_VINES = 6;
 const TILE_HELM = 7;
 const TILE_CONDUIT = 8;
+const TILE_COT = 9;
+const TILE_KITCHEN = 10;
+const TILE_LOCKER = 11;
 
 function hexToRgb(hex) {
   const n = parseInt(hex.replace("#", ""), 16);
@@ -260,7 +263,7 @@ export function createRenderer(canvas, assets) {
     }
   }
 
-  return function render(s, getTile, getOvergrown, getDamaged, getInteriorWallNw, getTileAction, cfg, hoverCell, w, h, dpr = 1) {
+  return function render(s, getTile, getOvergrown, getDamaged, getInteriorWallNw, getInteriorWallNe, getTileAction, cfg, hoverCell, w, h, dpr = 1) {
     ensureLightSize(w, h);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const shakeAmp = cfg.driveShake / 10;
@@ -316,18 +319,20 @@ export function createRenderer(canvas, assets) {
         const railImg = isDamaged ? assets.hullRailDamagedImg : assets.hullRailImg;
 
         const neVoid = getTile(tx, ty - 1) === TILE_VOID;
+        const neInterior = getInteriorWallNe(tx, ty);
         const nwVoid = getTile(tx - 1, ty) === TILE_VOID;
         const nwInterior = getInteriorWallNw(tx, ty);
         const seVoid = getTile(tx + 1, ty) === TILE_VOID;
         const swVoid = getTile(tx, ty + 1) === TILE_VOID;
 
-        if (neVoid) {
+        if (neVoid || neInterior) {
+          const useImg = neInterior ? assets.hullWallImg : wallImg;
           drawables.push({
             depth: tx + ty - 0.15,
             draw: () => {
               const ww = 56, wh = 92;
               ctx.imageSmoothingEnabled = true;
-              ctx.drawImage(wallImg, sx - 4, y + 26 - wh, ww, wh);
+              ctx.drawImage(useImg, sx - 4, y + 26 - wh, ww, wh);
             },
           });
         }
@@ -402,14 +407,53 @@ export function createRenderer(canvas, assets) {
           drawables.push({
             depth,
             draw: () => {
-              const pw = 116, ph = 88;
+              const pw = 66, ph = 117;
               ctx.fillStyle = "rgba(4, 6, 10, 0.58)";
               ctx.beginPath();
-              ctx.ellipse(pos.sx, pos.sy + shakeY + 6, 46, 21, 0, 0, Math.PI * 2);
+              ctx.ellipse(pos.sx, pos.sy + shakeY + 4, 28, 13, 0, 0, Math.PI * 2);
               ctx.fill();
               ctx.imageSmoothingEnabled = true;
-              ctx.drawImage(assets.podImg, pos.sx - pw / 2, pos.sy + shakeY - ph + 24, pw, ph);
-              if (ov) drawVineDrape(pos.sx, pos.sy + shakeY - 22, 118, 100, flipVine);
+              ctx.drawImage(assets.podImg, pos.sx - pw / 2 + 4, pos.sy + shakeY - ph + 16, pw, ph);
+              if (ov) drawVineDrape(pos.sx, pos.sy + shakeY - 36, 92, 92, flipVine);
+            },
+          });
+        } else if (t === TILE_COT) {
+          drawables.push({
+            depth,
+            draw: () => {
+              const cw = 96, ch = 66;
+              ctx.fillStyle = "rgba(4, 6, 10, 0.52)";
+              ctx.beginPath();
+              ctx.ellipse(pos.sx, pos.sy + shakeY + 4, 38, 17, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.imageSmoothingEnabled = true;
+              ctx.drawImage(assets.cotImg, pos.sx - cw / 2 + 2, pos.sy + shakeY - ch + 20, cw, ch);
+            },
+          });
+        } else if (t === TILE_KITCHEN) {
+          drawables.push({
+            depth,
+            draw: () => {
+              const kw = 94, kh = 103;
+              ctx.fillStyle = "rgba(4, 6, 10, 0.55)";
+              ctx.beginPath();
+              ctx.ellipse(pos.sx, pos.sy + shakeY + 5, 38, 17, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.imageSmoothingEnabled = true;
+              ctx.drawImage(assets.kitchenImg, pos.sx - kw / 2 + 4, pos.sy + shakeY - kh + 22, kw, kh);
+            },
+          });
+        } else if (t === TILE_LOCKER) {
+          drawables.push({
+            depth,
+            draw: () => {
+              const lw = 56, lh = 101;
+              ctx.fillStyle = "rgba(4, 6, 10, 0.52)";
+              ctx.beginPath();
+              ctx.ellipse(pos.sx, pos.sy + shakeY + 3, 24, 11, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.imageSmoothingEnabled = true;
+              ctx.drawImage(assets.lockerImg, pos.sx - lw / 2 + 4, pos.sy + shakeY - lh + 16, lw, lh);
             },
           });
         } else if (t === TILE_HELM) {

@@ -12,11 +12,14 @@ pub const TILE_CORE: i32 = 4
 pub const TILE_LAMP: i32 = 5
 pub const TILE_HELM: i32 = 7
 pub const TILE_CONDUIT: i32 = 8
+pub const TILE_COT: i32 = 9
+pub const TILE_KITCHEN: i32 = 10
+pub const TILE_LOCKER: i32 = 11
 
-pub const CORE_TX: i64 = 2
-pub const CORE_TY: i64 = 3
-pub const POD_TX: i64 = 5
-pub const POD_TY: i64 = 2
+pub const CORE_TX: i64 = 3
+pub const CORE_TY: i64 = 2
+pub const POD_TX: i64 = 1
+pub const POD_TY: i64 = 4
 pub const HELM_TX: i64 = 8
 pub const HELM_TY: i64 = 3
 
@@ -120,22 +123,36 @@ pub fn World.new(seed: u64) -> World {
     let damaged = Vec.filled<i32>(GRID_LEN, 0)
     let path = Vec.filled<i32>(GRID_LEN, 0)
 
-    // Room 1: Dedicated 3x3 Core Room at stern (x = 1..3, y = 2..4)
-    let cy: i64 = 2
-    while cy <= 4 {
-        let cx: i64 = 1
-        while cx <= 3 {
-            let mossy = ((cx * 7 + cy * 13) % 3) == 0 || cx == 1
+    // Room 1: Tiny 2-tile Stasis Closet at the very back (x = 1, y = 4..5)
+    tiles[tile_idx(1, 4)] = TILE_HULL
+    tiles[tile_idx(1, 5)] = TILE_MOSS
+
+    // Room 2: Dedicated 3x3 Core Room (x = 2..4, y = 1..3)
+    let cy: i64 = 1
+    while cy <= 3 {
+        let cx: i64 = 2
+        while cx <= 4 {
+            let mossy = ((cx * 7 + cy * 13) % 3) == 0 || cx == 2
             tiles[tile_idx(cx, cy)] = if mossy { TILE_MOSS } else { TILE_HULL }
             cx = cx + 1
         }
         cy = cy + 1
     }
 
-    // Room 2: Main Deck & Bridge (x = 4..9, y = 1..6, tapered bow corners)
+    // Room 3: Living Quarters (x = 2..4, y = 4..6) + Main Deck & Bridge (x = 5..9, y = 1..6)
+    let ly: i64 = 4
+    while ly <= 6 {
+        let lx: i64 = 2
+        while lx <= 4 {
+            let mossy = ((lx * 7 + ly * 13) % 3) == 0
+            tiles[tile_idx(lx, ly)] = if mossy { TILE_MOSS } else { TILE_HULL }
+            lx = lx + 1
+        }
+        ly = ly + 1
+    }
     let my: i64 = 1
     while my <= 6 {
-        let mx: i64 = 4
+        let mx: i64 = 5
         while mx <= 9 {
             let skip = mx == 9 && (my == 1 || my == 6)
             if !skip {
@@ -147,26 +164,29 @@ pub fn World.new(seed: u64) -> World {
         my = my + 1
     }
 
-    // Ship assets
+    // Ship assets & deteriorated lived-in furniture
+    tiles[tile_idx(POD_TX, POD_TY)] = TILE_POD    // Upright pod against back wall in tiny closet
     tiles[tile_idx(CORE_TX, CORE_TY)] = TILE_CORE // Isolated in Core Room
-    tiles[tile_idx(POD_TX, POD_TY)] = TILE_POD    // Main Deck quarters
-    tiles[tile_idx(4, 5)] = TILE_LAMP             // Aft Main Deck Lamp
+    tiles[tile_idx(2, 4)] = TILE_LOCKER           // Beat-up locker + crate outside closet
+    tiles[tile_idx(3, 4)] = TILE_COT              // Crappy deteriorated cot against Core Room wall
+    tiles[tile_idx(6, 1)] = TILE_KITCHEN          // Cramped rusted micro-kitchenette
+    tiles[tile_idx(4, 6)] = TILE_LAMP             // Living Quarters Lamp
     tiles[tile_idx(7, 2)] = TILE_LAMP             // Mid-Starboard Lamp
     tiles[tile_idx(7, 5)] = TILE_LAMP             // Mid-Port Lamp
     tiles[tile_idx(HELM_TX, HELM_TY)] = TILE_HELM // Bow Helm Console
 
-    // Overgrown vines draped over ship assets
+    // Overgrown vines draped over ship systems
     overgrown[tile_idx(CORE_TX, CORE_TY)] = 1
-    overgrown[tile_idx(4, 5)] = 1
+    overgrown[tile_idx(4, 6)] = 1
     overgrown[tile_idx(7, 2)] = 1
     overgrown[tile_idx(7, 5)] = 1
     overgrown[tile_idx(HELM_TX, HELM_TY)] = 1
 
     // Crashed ship perimeter damage (breached bulkheads & broken railings)
-    damaged[tile_idx(2, 2)] = 1 // Core Room back NE bulkhead breach
-    damaged[tile_idx(1, 3)] = 1 // Core Room stern NW bulkhead breach
-    damaged[tile_idx(6, 1)] = 1 // Main Deck back NE bulkhead breach
-    damaged[tile_idx(5, 6)] = 1 // Main Deck front SW railing break
+    damaged[tile_idx(3, 1)] = 1 // Core Room back NE bulkhead breach
+    damaged[tile_idx(2, 2)] = 1 // Core Room NW bulkhead breach
+    damaged[tile_idx(7, 1)] = 1 // Main Deck back NE bulkhead breach
+    damaged[tile_idx(3, 6)] = 1 // Living Quarters front SW railing break
     damaged[tile_idx(8, 5)] = 1 // Bow SE railing break
 
     World {
@@ -224,18 +244,29 @@ pub fn World.damaged_at(w: World, x: i64, y: i64) -> i32 {
     w.damaged[tile_idx(x, y)]
 }
 
-/// Interior bulkhead wall on the NW edge of tile (x, y) separating the Core Room (x<=3)
-/// from the Main Deck (x>=4), leaving an open doorway at y == 3.
+/// Interior bulkhead wall on the NW edge of tile (x, y):
+/// - Separates Tiny Stasis Closet (x=1, y=4) from Living Quarters (x=2, y=4); doorway at y=5
+/// - Separates Core Room (x=2..4, y=1..3) from Main Deck (x=5, y=1 & y=3); doorway at y=2
 pub fn World.has_interior_wall_nw(w: World, x: i64, y: i64) -> bool {
     if !w.in_bounds(x, y) { return false }
-    x == 4 && (y == 2 || y == 4)
+    (x == 2 && y == 4) || (x == 5 && (y == 1 || y == 3))
+}
+
+/// Interior bulkhead wall on the NE edge of tile (x, y):
+/// - Separates Core Room (y<=3) from Living Quarters (y>=4) along x=2..4
+pub fn World.has_interior_wall_ne(w: World, x: i64, y: i64) -> bool {
+    if !w.in_bounds(x, y) { return false }
+    y == 4 && x >= 2 && x <= 4
 }
 
 fn World.edge_blocked(w: World, ax: i64, ay: i64, bx: i64, by: i64) -> bool {
-    // Crossing between x == 3 and x == 4 on the same row is blocked if an interior NW wall exists on (4, y)
     if ay == by {
-        if ax == 3 && bx == 4 && w.has_interior_wall_nw(4, ay) { return true }
-        if ax == 4 && bx == 3 && w.has_interior_wall_nw(4, ay) { return true }
+        if bx == ax + 1 && w.has_interior_wall_nw(bx, ay) { return true }
+        if ax == bx + 1 && w.has_interior_wall_nw(ax, ay) { return true }
+    }
+    if ax == bx {
+        if by == ay + 1 && w.has_interior_wall_ne(ax, by) { return true }
+        if ay == by + 1 && w.has_interior_wall_ne(ax, ay) { return true }
     }
     false
 }
@@ -693,13 +724,13 @@ test "core room doorway pathfinding and tutorial flow" {
     assert w.damaged_remaining() == 5
     assert w.stage == STAGE_SLEEPING
 
-    // Click Core Reactor (2,3) inside Core Room -> wakes up, walks through doorway (4,3)->(3,3), clears vines
+    // Click Core Reactor (3,2) inside Core Room -> wakes up in Stasis Closet, walks through Quarters & Main Deck & Core doorway, clears vines
     assert w.click_tile(CORE_TX, CORE_TY)
     assert w.stage == STAGE_CLEAN_CORE
     assert w.has_target()
 
     let ticks: u64 = 0
-    while ticks < 160 && w.has_target() {
+    while ticks < 260 && w.has_target() {
         w.step_with_input(0)
         ticks = ticks + 1
     }
@@ -728,20 +759,22 @@ test "core room doorway pathfinding and tutorial flow" {
     assert w.stage == STAGE_UNDERWAY
 }
 
-test "interior bulkhead wall blocks shortcutting into core room" {
+test "interior bulkhead walls separate stasis closet, core room, and living quarters" {
     let w = World.new(2188)
-    assert w.click_tile(POD_TX, POD_TY) // wake up at (5,3)
-    assert w.has_interior_wall_nw(4, 2)
-    assert !w.has_interior_wall_nw(4, 3) // doorway
-    assert w.has_interior_wall_nw(4, 4)
+    assert w.click_tile(POD_TX, POD_TY) // wake up in tiny stasis closet at (1,5)
+    assert w.has_interior_wall_nw(2, 4)
+    assert w.has_interior_wall_nw(5, 1)
+    assert !w.has_interior_wall_nw(5, 2) // Core Room doorway
+    assert w.has_interior_wall_nw(5, 3)
+    assert w.has_interior_wall_ne(3, 4) // wall between Core Room and Cot
 
-    // Path into Core Room back corner (2,2) must go through doorway at y == 3
-    assert w.click_tile(2, 2)
+    // Path to damaged Core Room back wall (3,1) must exit Stasis Closet -> Living Quarters -> Main Deck -> Core doorway
+    assert w.click_tile(3, 1)
     let i: u64 = 0
-    while i < 200 && w.has_target() {
+    while i < 320 && w.has_target() {
         w.step_with_input(0)
         i = i + 1
     }
     assert !w.has_target()
-    assert w.damaged_at(2, 2) == 0 // also repaired the damaged Core Room wall on arrival!
+    assert w.damaged_at(3, 1) == 0
 }
