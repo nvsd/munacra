@@ -54,6 +54,16 @@ export function initDevPanel(config, callbacks) {
   document.getElementById("btn-hide-dock").addEventListener("click", toggleDock);
   reopenBtn.addEventListener("click", toggleDock);
 
+  for (const [btnId, grpId] of [["btn-toggle-lighting", "grp-lighting"], ["btn-toggle-weather", "grp-weather"]]) {
+    const btn = document.getElementById(btnId);
+    const grp = document.getElementById(grpId);
+    btn.addEventListener("click", () => {
+      const hidden = grp.classList.toggle("hidden");
+      btn.classList.toggle("active", !hidden);
+      callbacks.onResize();
+    });
+  }
+
   const rangeBindings = [
     ["ctl-darkness", "val-darkness", "darkness", (v) => `${v}%`],
     ["ctl-core-rad", "val-core-rad", "coreRadius", (v) => `${v}`],

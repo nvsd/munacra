@@ -78,18 +78,18 @@
         color: #6e7681;
       }
       .dock-grid {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(180px, 1fr));
-        gap: 12px;
-      }
-      @media (max-width: 820px) {
-        .dock-grid { grid-template-columns: repeat(2, 1fr); }
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        align-items: flex-start;
       }
       .group {
         display: flex;
         flex-direction: column;
         gap: 4px;
+        min-width: 190px;
       }
+      .group.hidden { display: none; }
       .group-label {
         color: #7d8590;
         font-size: 10px;
@@ -170,6 +170,8 @@
           <span id="dock-readout">tick=0</span>
         </div>
         <div class="dock-right">
+          <button class="d-btn" id="btn-toggle-lighting">Lighting</button>
+          <button class="d-btn" id="btn-toggle-weather">Weather</button>
           <button class="d-btn" id="preset-dusk">Dusk</button>
           <button class="d-btn" id="preset-night">Storm Night</button>
           <button class="d-btn" id="preset-day">Overcast</button>
@@ -179,7 +181,7 @@
       </div>
 
       <div class="dock-grid">
-        <div class="group">
+        <div class="group hidden" id="grp-lighting">
           <div class="group-label">Lighting</div>
           <div class="row"><label>Darkness</label><input id="ctl-darkness" type="range" min="0" max="100" value="45"><span class="val" id="val-darkness">45%</span></div>
           <div class="row"><label>Core Glow</label><input id="ctl-core-rad" type="range" min="80" max="420" value="280"><span class="val" id="val-core-rad">280</span></div>
@@ -189,7 +191,7 @@
           <div class="row"><label>Tint / Core</label><div class="btn-row"><input id="ctl-ambient-col" type="color" value="#050812"><input id="ctl-core-col" type="color" value="#ffb24e"></div><span class="val"></span></div>
         </div>
 
-        <div class="group">
+        <div class="group hidden" id="grp-weather">
           <div class="group-label">Weather</div>
           <div class="row"><label>Rain Count</label><input id="ctl-rain-count" type="range" min="0" max="180" value="65"><span class="val" id="val-rain-count">65</span></div>
           <div class="row"><label>Rain Wind</label><input id="ctl-rain-wind" type="range" min="-8" max="8" value="-2"><span class="val" id="val-rain-wind">-2</span></div>
