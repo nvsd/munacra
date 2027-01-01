@@ -19,10 +19,10 @@ export function createRenderer(canvas, assets) {
   const lightCanvas = document.createElement("canvas");
   const lctx = lightCanvas.getContext("2d");
 
-  function ensureLightSize() {
-    if (lightCanvas.width !== canvas.width || lightCanvas.height !== canvas.height) {
-      lightCanvas.width = canvas.width;
-      lightCanvas.height = canvas.height;
+  function ensureLightSize(w, h) {
+    if (lightCanvas.width !== w || lightCanvas.height !== h) {
+      lightCanvas.width = w;
+      lightCanvas.height = h;
     }
   }
 
@@ -66,33 +66,33 @@ export function createRenderer(canvas, assets) {
     ctx.fillText(label, bx, by);
   }
 
-  function drawScrollingGround(scrollX, vignetteAlpha) {
+  function drawScrollingGround(scrollX, vignetteAlpha, w, h) {
     const gImg = assets.groundImg;
     const gw = 384;
     const gh = 384;
     const ox = -((scrollX * 2) % gw);
     const oy = -((scrollX * 1) % gh);
     ctx.imageSmoothingEnabled = true;
-    for (let y = oy - gh; y < canvas.height + gh; y += gh) {
-      for (let x = ox - gw; x < canvas.width + gw; x += gw) {
+    for (let y = oy - gh; y < h + gh; y += gh) {
+      for (let x = ox - gw; x < w + gw; x += gw) {
         ctx.drawImage(gImg, x, y, gw, gh);
       }
     }
     if (vignetteAlpha > 0.01) {
-      const rOuter = Math.hypot(canvas.width, canvas.height) * 0.55;
+      const rOuter = Math.hypot(w, h) * 0.55;
       const vig = ctx.createRadialGradient(
-        canvas.width / 2, canvas.height / 2, rOuter * 0.25,
-        canvas.width / 2, canvas.height / 2, rOuter
+        w / 2, h / 2, rOuter * 0.25,
+        w / 2, h / 2, rOuter
       );
       vig.addColorStop(0, "rgba(0, 0, 0, 0)");
       vig.addColorStop(1, `rgba(4, 6, 10, ${vignetteAlpha.toFixed(2)})`);
       ctx.fillStyle = vig;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillRect(0, 0, w, h);
     }
   }
 
-  function drawDeckTile(getTile, tx, ty, tile, shakeY) {
-    const { sx, sy } = worldToScreen(tx, ty, canvas.width, canvas.height);
+  function drawDeckTile(getTile, tx, ty, tile, shakeY, w, h) {
+    const { sx, sy } = worldToScreen(tx, ty, w, h);
     const y = sy + shakeY;
     const hw = TILE_W / 2;
     const hh = TILE_H / 2;
@@ -162,13 +162,13 @@ export function createRenderer(canvas, assets) {
     }
   }
 
-  function drawIsoDebug(getTile, s, cfg, hoverCell, shakeY) {
+  function drawIsoDebug(getTile, s, cfg, hoverCell, shakeY, w, h) {
     const hw = TILE_W / 2;
     const hh = TILE_H / 2;
     for (let ty = 0; ty < WORLD_H; ty++) {
       for (let tx = 0; tx < WORLD_W; tx++) {
         const t = getTile(tx, ty);
-        const { sx, sy } = worldToScreen(tx, ty, canvas.width, canvas.height);
+        const { sx, sy } = worldToScreen(tx, ty, w, h);
         const y = sy + shakeY;
 
         if (cfg.debugCollision && t !== TILE_VOID) {
@@ -198,10 +198,10 @@ export function createRenderer(canvas, assets) {
     }
     if (cfg.debugAnchors) {
       const pts = [
-        { label: `core d=8.0`, ...worldToScreen(4.5, 3.5, canvas.width, canvas.height) },
+        { label: `core d=8.0`, ...worldToScreen(4.5, 3.5, w, h) },
       ];
       if (s.stage > 0) {
-        pts.push({ label: `player d=${(s.wx + s.wy).toFixed(1)}`, ...worldToScreen(s.wx, s.wy, canvas.width, canvas.height) });
+        pts.push({ label: `player d=${(s.wx + s.wy).toFixed(1)}`, ...worldToScreen(s.wx, s.wy, w, h) });
       }
       ctx.font = "10px ui-monospace, Menlo, monospace";
       ctx.textAlign = "left";
@@ -219,16 +219,17 @@ export function createRenderer(canvas, assets) {
     }
   }
 
-  return function render(s, getTile, cfg, hoverCell) {
-    ensureLightSize();
+  return function render(s, getTile, cfg, hoverCell, w, h, dpr = 1) {
+    ensureLightSize(w, h);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const shakeAmp = cfg.driveShake / 10;
     const shakeY = s.driveOn ? Math.sin(s.tick * 0.45) * shakeAmp : 0;
 
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    drawScrollingGround(s.scrollX, cfg.vignette / 100);
+    ctx.clearRect(0, 0, w, h);
+    drawScrollingGround(s.scrollX, cfg.vignette / 100, w, h);
 
     if (s.driveOn) {
-      const rear = worldToScreen(1.0, 3.5, canvas.width, canvas.height);
+      const rear = worldToScreen(1.0, 3.5, w, h);
       const fl = Math.sin(s.tick * 0.35) * 14;
       drawBloom(rear.sx - 24, rear.sy + shakeY, 76 + fl, [110, 230, 255], 0.7);
     }
@@ -236,12 +237,12 @@ export function createRenderer(canvas, assets) {
     for (let ty = 0; ty < WORLD_H; ty++) {
       for (let tx = 0; tx < WORLD_W; tx++) {
         const t = getTile(tx, ty);
-        if (t !== TILE_VOID) drawDeckTile(getTile, tx, ty, t, shakeY);
+        if (t !== TILE_VOID) drawDeckTile(getTile, tx, ty, t, shakeY, w, h);
       }
     }
 
-    const corePos = worldToScreen(4.5, 3.5, canvas.width, canvas.height);
-    const pPos = worldToScreen(s.wx, s.wy, canvas.width, canvas.height);
+    const corePos = worldToScreen(4.5, 3.5, w, h);
+    const pPos = worldToScreen(s.wx, s.wy, w, h);
 
     const drawables = [
       {
@@ -299,11 +300,11 @@ export function createRenderer(canvas, assets) {
     // Fog / drifting mist layer
     if (cfg.fog > 0) {
       const fogAlpha = (cfg.fog / 100) * 0.26;
-      const drift = (s.tick * 0.35) % canvas.width;
+      const drift = (s.tick * 0.35) % w;
       ctx.fillStyle = `rgba(130, 155, 165, ${fogAlpha.toFixed(3)})`;
       for (let i = 0; i < 4; i++) {
-        const fx = ((i * 290 - drift) % (canvas.width + 260) + (canvas.width + 260)) % (canvas.width + 260) - 130;
-        const fy = 40 + i * (canvas.height * 0.22);
+        const fx = ((i * 290 - drift) % (w + 260) + (w + 260)) % (w + 260) - 130;
+        const fy = 40 + i * (h * 0.22);
         ctx.beginPath();
         ctx.ellipse(fx, fy, 160, 42, 0, 0, Math.PI * 2);
         ctx.fill();
@@ -327,7 +328,7 @@ export function createRenderer(canvas, assets) {
       lctx.fillRect(0, 0, lightCanvas.width, lightCanvas.height);
 
       lctx.globalCompositeOperation = "destination-out";
-      const podPos = worldToScreen(2.5, 3.5, canvas.width, canvas.height);
+      const podPos = worldToScreen(2.5, 3.5, w, h);
       punchLight(podPos.sx, podPos.sy - 10 + shakeY, 92, 0.8);
       if (s.stage > 0) {
         punchLight(pPos.sx, pPos.sy - 28 + shakeY, cfg.lanternRadius, 0.94);
@@ -335,7 +336,7 @@ export function createRenderer(canvas, assets) {
       if (s.powerOn) {
         punchLight(corePos.sx, corePos.sy - 22 + shakeY, cfg.coreRadius + pulse, 1.0);
       }
-      ctx.drawImage(lightCanvas, 0, 0);
+      ctx.drawImage(lightCanvas, 0, 0, w, h);
     }
 
     // Weather: configurable rain streaks & rising core embers
@@ -344,8 +345,8 @@ export function createRenderer(canvas, assets) {
       ctx.lineWidth = 1;
       ctx.beginPath();
       for (let i = 0; i < cfg.rainCount; i++) {
-        const rx = ((i * 71 + s.tick * (cfg.rainWind * 1.5)) % (canvas.width + 60) + (canvas.width + 60)) % (canvas.width + 60) - 30;
-        const ry = ((i * 47 + s.tick * cfg.rainSpeed) % (canvas.height + 40)) - 20;
+        const rx = ((i * 71 + s.tick * (cfg.rainWind * 1.5)) % (w + 60) + (w + 60)) % (w + 60) - 30;
+        const ry = ((i * 47 + s.tick * cfg.rainSpeed) % (h + 40)) - 20;
         ctx.moveTo(rx, ry);
         ctx.lineTo(rx + cfg.rainWind * 2, ry + 12);
       }
@@ -363,18 +364,18 @@ export function createRenderer(canvas, assets) {
 
     // F1 Iso debug overlays
     if (cfg.debugGrid || cfg.debugCollision || cfg.debugAnchors) {
-      drawIsoDebug(getTile, s, cfg, hoverCell, shakeY);
+      drawIsoDebug(getTile, s, cfg, hoverCell, shakeY, w, h);
     }
 
     // Minimal in-world interact prompt
-    const podPos = worldToScreen(2.5, 3.5, canvas.width, canvas.height);
+    const podPos = worldToScreen(2.5, 3.5, w, h);
     if (s.prompt === 1) drawWorldMarker(podPos.sx, podPos.sy - 20, "[E] Wake Up", s.tick);
     else if (s.prompt === 2) drawWorldMarker(corePos.sx, corePos.sy - 88, "[E] Restart Core", s.tick);
     else if (s.prompt === 3) {
-      const vp = worldToScreen(6.5, 3.5, canvas.width, canvas.height);
+      const vp = worldToScreen(6.5, 3.5, w, h);
       drawWorldMarker(vp.sx, vp.sy - 20, "[E] Clear Vines", s.tick);
     } else if (s.prompt === 4) {
-      const hp = worldToScreen(7.5, 3.5, canvas.width, canvas.height);
+      const hp = worldToScreen(7.5, 3.5, w, h);
       drawWorldMarker(hp.sx, hp.sy - 20, "[E] Engage Drive", s.tick);
     }
   };

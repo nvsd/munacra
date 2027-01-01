@@ -18,10 +18,17 @@ let simApi = null;
 let simHandle = 0n;
 let hoverCell = null;
 
+let viewW = 960;
+let viewH = 540;
+let dpr = window.devicePixelRatio || 1;
+
 function resizeCanvas() {
   const rect = viewport.getBoundingClientRect();
-  canvas.width = Math.max(320, Math.floor(rect.width));
-  canvas.height = Math.max(200, Math.floor(rect.height));
+  dpr = window.devicePixelRatio || 1;
+  viewW = Math.max(320, Math.floor(rect.width));
+  viewH = Math.max(200, Math.floor(rect.height));
+  canvas.width = Math.floor(viewW * dpr);
+  canvas.height = Math.floor(viewH * dpr);
 }
 window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
@@ -30,7 +37,7 @@ canvas.addEventListener("mousemove", (e) => {
   const rect = canvas.getBoundingClientRect();
   const sx = e.clientX - rect.left;
   const sy = e.clientY - rect.top;
-  const { wx, wy } = screenToWorld(sx, sy, canvas.width, canvas.height);
+  const { wx, wy } = screenToWorld(sx, sy, viewW, viewH);
   hoverCell = { tx: Math.floor(wx), ty: Math.floor(wy) };
 });
 canvas.addEventListener("mouseleave", () => { hoverCell = null; });
@@ -132,7 +139,7 @@ async function boot() {
 
   function draw() {
     const s = snapshot();
-    renderFrame(s, getTile, cfg, hoverCell);
+    renderFrame(s, getTile, cfg, hoverCell, viewW, viewH, dpr);
     const hTxt = hoverCell ? `hover=(${hoverCell.tx},${hoverCell.ty})` : "";
     devPanel.setReadout(`tick=${s.tick} stage=${s.stage} pwr=${s.powerOn ? 1 : 0} drv=${s.driveOn ? 1 : 0} ${hTxt}`);
     return s;
