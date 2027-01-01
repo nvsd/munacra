@@ -276,7 +276,7 @@ export function createRenderer(canvas, assets) {
     }
   }
 
-  return function render(s, getTile, getOvergrown, getTileAction, cfg, hoverCell, w, h, dpr = 1) {
+  return function render(s, getTile, getOvergrown, getDamaged, getTileAction, cfg, hoverCell, w, h, dpr = 1) {
     ensureLightSize(w, h);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const shakeAmp = cfg.driveShake / 10;
@@ -316,37 +316,16 @@ export function createRenderer(canvas, assets) {
     const drawables = [];
     const lampLights = [];
 
-    // Twin stern thrusters mounted on the EXTERIOR of the NW rear bulkhead
-    const thrusterSlots = [
-      { tx: 1, ty: 2.6 },
-      { tx: 1, ty: 4.7 },
-    ];
-    for (const ts of thrusterSlots) {
-      const tp = worldToScreen(ts.tx, ts.ty, w, h);
-      const tw = 98;
-      const th = 74;
-      const drawX = tp.sx - tw - 6;
-      const drawY = tp.sy + shakeY - th - 2;
-      drawables.push({
-        depth: -10,
-        draw: () => {
-          ctx.imageSmoothingEnabled = true;
-          ctx.drawImage(assets.hullThrusterImg, drawX, drawY, tw, th);
-          if (s.driveOn) {
-            const fl = Math.sin(s.tick * 0.35 + ts.ty) * 10;
-            drawBloom(drawX + 18, drawY + 26, 62 + fl, [110, 230, 255], 0.72);
-          }
-        },
-      });
-    }
-
-    // Modular perimeter hull framing: tall armored bulkheads on back edges (NE/NW), low safety railings on front edges (SE/SW)
+    // Modular perimeter hull framing: intact or damaged bulkheads on back edges (NE/NW), low railings on front edges (SE/SW)
     for (let ty = 0; ty < WORLD_H; ty++) {
       for (let tx = 0; tx < WORLD_W; tx++) {
         const t = getTile(tx, ty);
         if (t === TILE_VOID) continue;
         const { sx, sy } = worldToScreen(tx, ty, w, h);
         const y = sy + shakeY;
+        const isDamaged = getDamaged(tx, ty) !== 0;
+        const wallImg = isDamaged ? assets.hullWallDamagedImg : assets.hullWallImg;
+        const railImg = isDamaged ? assets.hullRailDamagedImg : assets.hullRailImg;
 
         const neVoid = getTile(tx, ty - 1) === TILE_VOID;
         const nwVoid = getTile(tx - 1, ty) === TILE_VOID;
@@ -359,7 +338,7 @@ export function createRenderer(canvas, assets) {
             draw: () => {
               const ww = 56, wh = 92;
               ctx.imageSmoothingEnabled = true;
-              ctx.drawImage(assets.hullWallImg, sx - 4, y + 26 - wh, ww, wh);
+              ctx.drawImage(wallImg, sx - 4, y + 26 - wh, ww, wh);
             },
           });
         }
@@ -372,7 +351,7 @@ export function createRenderer(canvas, assets) {
               ctx.translate(sx - 24, y + 26 - wh);
               ctx.scale(-1, 1);
               ctx.imageSmoothingEnabled = true;
-              ctx.drawImage(assets.hullWallImg, -ww / 2, 0, ww, wh);
+              ctx.drawImage(wallImg, -ww / 2, 0, ww, wh);
               ctx.restore();
             },
           });
@@ -383,7 +362,7 @@ export function createRenderer(canvas, assets) {
             draw: () => {
               const rw = 56, rh = 52;
               ctx.imageSmoothingEnabled = true;
-              ctx.drawImage(assets.hullRailImg, sx - 4, y + TILE_H + 3 - rh, rw, rh);
+              ctx.drawImage(railImg, sx - 4, y + TILE_H + 3 - rh, rw, rh);
             },
           });
         }
@@ -396,7 +375,7 @@ export function createRenderer(canvas, assets) {
               ctx.translate(sx - 24, y + TILE_H + 3 - rh);
               ctx.scale(-1, 1);
               ctx.imageSmoothingEnabled = true;
-              ctx.drawImage(assets.hullRailImg, -rw / 2, 0, rw, rh);
+              ctx.drawImage(railImg, -rw / 2, 0, rw, rh);
               ctx.restore();
             },
           });
@@ -615,7 +594,8 @@ export function createRenderer(canvas, assets) {
         markerAct === 1 ? "Click to Wake Up" :
         markerAct === 2 ? "Clear Vines" :
         markerAct === 3 ? "Restart Core" :
-        "Engage Drive";
+        markerAct === 4 ? "Engage Drive" :
+        "Repair Hull";
       const yOff = (markerTx === 4 && markerTy === 3) ? 88 : 54;
       drawWorldMarker(tp.sx, tp.sy - yOff, label, s.tick);
     }

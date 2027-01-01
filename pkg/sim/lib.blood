@@ -30,6 +30,7 @@ pub const ACTION_WAKE: i32 = 1
 pub const ACTION_CLEAR_VINES: i32 = 2
 pub const ACTION_START_CORE: i32 = 3
 pub const ACTION_START_DRIVE: i32 = 4
+pub const ACTION_REPAIR: i32 = 5
 
 pub const SUB: i64 = 100
 
@@ -67,6 +68,7 @@ pub struct World {
     pub seed: u64,
     pub tiles: Vec<i32>,
     pub overgrown: Vec<i32>, // 1 = vines draped over this tile/prop, 0 = cleaned
+    pub damaged: Vec<i32>,   // 1 = damaged/breached hull perimeter on this tile, 0 = intact
     pub player: Character,
     pub stage: i32,
     pub power_on: bool,
@@ -108,6 +110,7 @@ fn isqrt_i64(n: i64) -> i64 {
 pub fn World.new(seed: u64) -> World {
     let tiles = Vec.filled<i32>(GRID_LEN, TILE_VOID)
     let overgrown = Vec.filled<i32>(GRID_LEN, 0)
+    let damaged = Vec.filled<i32>(GRID_LEN, 0)
     let path = Vec.filled<i32>(GRID_LEN, 0)
 
     let y: i64 = 1
@@ -141,6 +144,13 @@ pub fn World.new(seed: u64) -> World {
     overgrown[tile_idx(6, 2)] = 1 // Bow Lamp
     overgrown[tile_idx(7, 3)] = 1 // Bow Helm Console
 
+    // Crashed ship perimeter damage (breached bulkheads & broken railings)
+    damaged[tile_idx(3, 1)] = 1 // Back NE bulkhead breach
+    damaged[tile_idx(6, 1)] = 1 // Back NE bulkhead breach
+    damaged[tile_idx(1, 4)] = 1 // Stern NW bulkhead breach
+    damaged[tile_idx(3, 6)] = 1 // Front SW railing break
+    damaged[tile_idx(7, 5)] = 1 // Bow SE railing break
+
     World {
         width: WORLD_W,
         height: WORLD_H,
@@ -148,6 +158,7 @@ pub fn World.new(seed: u64) -> World {
         seed: if seed == 0 { 2188 } else { seed },
         tiles,
         overgrown,
+        damaged,
         player: Character {
             wx: 250,
             wy: 450,
@@ -190,6 +201,21 @@ pub fn World.overgrown_at(w: World, x: i64, y: i64) -> i32 {
     w.overgrown[tile_idx(x, y)]
 }
 
+pub fn World.damaged_at(w: World, x: i64, y: i64) -> i32 {
+    if !w.in_bounds(x, y) { return 0 }
+    w.damaged[tile_idx(x, y)]
+}
+
+pub fn World.damaged_remaining(w: World) -> i32 {
+    let count: i32 = 0
+    let i: u64 = 0
+    while i < GRID_LEN {
+        if w.damaged[i] != 0 { count = count + 1 }
+        i = i + 1
+    }
+    count
+}
+
 pub fn World.vines_remaining(w: World) -> i32 {
     let count: i32 = 0
     let i: u64 = 0
@@ -226,6 +252,9 @@ pub fn World.tile_action(w: World, tx: i64, ty: i64) -> i32 {
     }
     if tx == 7 && ty == 3 && w.power_on && !w.drive_on && w.overgrown_at(7, 3) == 0 {
         return ACTION_START_DRIVE
+    }
+    if w.damaged_at(tx, ty) != 0 {
+        return ACTION_REPAIR
     }
     ACTION_NONE
 }
@@ -272,6 +301,10 @@ fn World.execute_action_at(mut w: World, tx: i64, ty: i64) -> bool {
     if act == ACTION_START_DRIVE {
         w.drive_on = true
         w.update_stage()
+        return true
+    }
+    if act == ACTION_REPAIR {
+        w.damaged[tile_idx(tx, ty)] = 0
         return true
     }
     false

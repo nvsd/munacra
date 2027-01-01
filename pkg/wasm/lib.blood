@@ -180,6 +180,20 @@ pub fn sim_get_vines_remaining(handle: u64) -> i32 {
     out
 }
 
+@export("sim_get_damaged")
+pub fn sim_get_damaged(handle: u64, x: i32, y: i32) -> i32 {
+    let out: i32 = 0
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| { out = w.damaged_at(x.to_i64(), y.to_i64()) })
+    out
+}
+
+@export("sim_get_damaged_remaining")
+pub fn sim_get_damaged_remaining(handle: u64) -> i32 {
+    let out: i32 = 0
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| { out = w.damaged_remaining() })
+    out
+}
+
 @export("sim_get_prompt_tx")
 pub fn sim_get_prompt_tx(handle: u64) -> i32 {
     let out: i32 = 0
