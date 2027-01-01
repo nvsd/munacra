@@ -253,7 +253,30 @@ export function createRenderer(canvas, assets) {
     ctx.restore();
   }
 
-  return function render(s, getTile, getOvergrown, cfg, hoverCell, w, h, dpr = 1) {
+  function drawDiamondOutline(tx, ty, strokeStyle, fillStyle, lineWidth, shakeY, w, h, inset = 0) {
+    const { sx, sy } = worldToScreen(tx, ty, w, h);
+    const y = sy + shakeY;
+    const hw = TILE_W / 2 - inset * 2;
+    const hh = TILE_H / 2 - inset;
+    if (hw <= 2 || hh <= 1) return;
+    ctx.beginPath();
+    ctx.moveTo(sx, y + inset);
+    ctx.lineTo(sx + hw, y + TILE_H / 2);
+    ctx.lineTo(sx, y + TILE_H - inset);
+    ctx.lineTo(sx - hw, y + TILE_H / 2);
+    ctx.closePath();
+    if (fillStyle) {
+      ctx.fillStyle = fillStyle;
+      ctx.fill();
+    }
+    if (strokeStyle) {
+      ctx.strokeStyle = strokeStyle;
+      ctx.lineWidth = lineWidth;
+      ctx.stroke();
+    }
+  }
+
+  return function render(s, getTile, getOvergrown, getTileAction, cfg, hoverCell, w, h, dpr = 1) {
     ensureLightSize(w, h);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const shakeAmp = cfg.driveShake / 10;
@@ -273,6 +296,24 @@ export function createRenderer(canvas, assets) {
         const t = getTile(tx, ty);
         if (t !== TILE_VOID) drawDeckTile(getTile, tx, ty, t, shakeY, w, h);
       }
+    }
+
+    // Subtle hover tile outline & active click-destination indicator
+    if (hoverCell) {
+      const ht = getTile(hoverCell.tx, hoverCell.ty);
+      if (ht !== TILE_VOID) {
+        const hAct = getTileAction(hoverCell.tx, hoverCell.ty);
+        const hWalk = ht === TILE_HULL || ht === TILE_MOSS || ht === TILE_CONDUIT;
+        if (hAct > 0) {
+          drawDiamondOutline(hoverCell.tx, hoverCell.ty, "rgba(235, 242, 248, 0.58)", "rgba(235, 242, 248, 0.08)", 1.5, shakeY, w, h, 2);
+        } else if (hWalk && s.stage > 0) {
+          drawDiamondOutline(hoverCell.tx, hoverCell.ty, "rgba(210, 220, 230, 0.28)", "rgba(210, 220, 230, 0.05)", 1, shakeY, w, h, 2);
+        }
+      }
+    }
+    if (s.hasTarget) {
+      const pulseInset = 10 + Math.sin(s.tick * 0.18) * 3;
+      drawDiamondOutline(s.targetTx, s.targetTy, "rgba(230, 237, 243, 0.65)", "rgba(230, 237, 243, 0.08)", 1.25, shakeY, w, h, pulseInset);
     }
 
     const corePos = worldToScreen(4.5, 3.5, w, h);
@@ -465,15 +506,35 @@ export function createRenderer(canvas, assets) {
       drawIsoDebug(getTile, s, cfg, hoverCell, shakeY, w, h);
     }
 
-    // Minimal in-world interact prompt positioned over the exact target asset
-    if (s.prompt > 0) {
-      const tp = worldToScreen(s.promptTx + 0.5, s.promptTy + 0.5, w, h);
+    // Minimal in-world click prompt: shown on Stasis Pod while sleeping, or on hovered/targeted interactable asset
+    let markerAct = 0;
+    let markerTx = 0;
+    let markerTy = 0;
+    if (s.stage === 0) {
+      markerAct = 1;
+      markerTx = 2;
+      markerTy = 3;
+    } else if (hoverCell) {
+      const hAct = getTileAction(hoverCell.tx, hoverCell.ty);
+      if (hAct > 0) {
+        markerAct = hAct;
+        markerTx = hoverCell.tx;
+        markerTy = hoverCell.ty;
+      }
+    }
+    if (markerAct === 0 && s.prompt > 0) {
+      markerAct = s.prompt;
+      markerTx = s.promptTx;
+      markerTy = s.promptTy;
+    }
+    if (markerAct > 0) {
+      const tp = worldToScreen(markerTx + 0.5, markerTy + 0.5, w, h);
       const label =
-        s.prompt === 1 ? "[E] Wake Up" :
-        s.prompt === 2 ? "[E] Clear Vines" :
-        s.prompt === 3 ? "[E] Restart Core" :
-        "[E] Engage Drive";
-      const yOff = (s.promptTx === 4 && s.promptTy === 3) ? 88 : 54;
+        markerAct === 1 ? "Click to Wake Up" :
+        markerAct === 2 ? "Clear Vines" :
+        markerAct === 3 ? "Restart Core" :
+        "Engage Drive";
+      const yOff = (markerTx === 4 && markerTy === 3) ? 88 : 54;
       drawWorldMarker(tp.sx, tp.sy - yOff, label, s.tick);
     }
   };

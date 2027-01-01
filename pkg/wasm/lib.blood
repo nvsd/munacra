@@ -18,6 +18,24 @@ pub fn sim_step(handle: u64, input: u32) -> u32 {
     tick
 }
 
+@export("sim_click")
+pub fn sim_click(handle: u64, tx: i32, ty: i32) -> i32 {
+    let ok: i32 = 0
+    let _ = std.hot.try_with_box_mut(handle, |mut w: munacra_sim.World| {
+        ok = if w.click_tile(tx.to_i64(), ty.to_i64()) { 1 } else { 0 }
+    })
+    ok
+}
+
+@export("sim_tile_action")
+pub fn sim_tile_action(handle: u64, tx: i32, ty: i32) -> i32 {
+    let out: i32 = 0
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| {
+        out = w.tile_action(tx.to_i64(), ty.to_i64())
+    })
+    out
+}
+
 @export("sim_interact")
 pub fn sim_interact(handle: u64) -> i32 {
     let ok: i32 = 0
@@ -68,6 +86,27 @@ pub fn sim_get_frame(handle: u64) -> i32 {
 pub fn sim_is_moving(handle: u64) -> i32 {
     let out: i32 = 0
     let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| { out = if w.player.moving { 1 } else { 0 } })
+    out
+}
+
+@export("sim_has_target")
+pub fn sim_has_target(handle: u64) -> i32 {
+    let out: i32 = 0
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| { out = if w.has_target() { 1 } else { 0 } })
+    out
+}
+
+@export("sim_get_target_tx")
+pub fn sim_get_target_tx(handle: u64) -> i32 {
+    let out: i32 = 0
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| { out = w.target_tx.to_i32() })
+    out
+}
+
+@export("sim_get_target_ty")
+pub fn sim_get_target_ty(handle: u64) -> i32 {
+    let out: i32 = 0
+    let _ = std.hot.try_with_box(handle, |w: munacra_sim.World| { out = w.target_ty.to_i32() })
     out
 }
 

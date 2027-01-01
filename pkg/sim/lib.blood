@@ -25,11 +25,11 @@ pub const DIR_LEFT: i32 = 1
 pub const DIR_RIGHT: i32 = 2
 pub const DIR_UP: i32 = 3
 
-pub const INPUT_UP: u32 = 1
-pub const INPUT_DOWN: u32 = 2
-pub const INPUT_LEFT: u32 = 4
-pub const INPUT_RIGHT: u32 = 8
-pub const INPUT_INTERACT: u32 = 16
+pub const ACTION_NONE: i32 = 0
+pub const ACTION_WAKE: i32 = 1
+pub const ACTION_CLEAR_VINES: i32 = 2
+pub const ACTION_START_CORE: i32 = 3
+pub const ACTION_START_DRIVE: i32 = 4
 
 pub const SUB: i64 = 100
 
@@ -73,18 +73,42 @@ pub struct World {
     pub drive_on: bool,
     pub darkness: i32,
     pub scroll_x: i64,
-    pub interact_cd: i32,
     pub prompt_tx: i64,
     pub prompt_ty: i64,
+    // Point-and-click pathfinding state
+    pub path: Vec<i32>,
+    pub path_len: u64,
+    pub path_idx: u64,
+    pub target_tx: i64,
+    pub target_ty: i64,
+    pub pending_action: i32,
+    pub pending_tx: i64,
+    pub pending_ty: i64,
 }
 
 fn tile_idx(x: i64, y: i64) -> u64 {
     (y * WORLD_W + x).to_u64()
 }
 
+fn abs_i64(v: i64) -> i64 {
+    if v < 0 { -v } else { v }
+}
+
+fn isqrt_i64(n: i64) -> i64 {
+    if n <= 0 { return 0 }
+    let x: i64 = n
+    let y: i64 = (x + 1) / 2
+    while y < x {
+        x = y
+        y = (x + n / x) / 2
+    }
+    x
+}
+
 pub fn World.new(seed: u64) -> World {
     let tiles = Vec.filled<i32>(GRID_LEN, TILE_VOID)
     let overgrown = Vec.filled<i32>(GRID_LEN, 0)
+    let path = Vec.filled<i32>(GRID_LEN, 0)
 
     let y: i64 = 1
     while y <= 6 {
@@ -110,7 +134,7 @@ pub fn World.new(seed: u64) -> World {
     tiles[tile_idx(6, 2)] = TILE_LAMP
     tiles[tile_idx(7, 3)] = TILE_HELM
 
-    // Overgrown vines draped directly over the ship's assets!
+    // Overgrown vines draped directly over the ship's assets
     overgrown[tile_idx(4, 3)] = 1 // Core Reactor
     overgrown[tile_idx(2, 5)] = 1 // Rear Lamp
     overgrown[tile_idx(5, 5)] = 1 // Mid Lamp
@@ -126,7 +150,7 @@ pub fn World.new(seed: u64) -> World {
         overgrown,
         player: Character {
             wx: 250,
-            wy: 420,
+            wy: 450,
             vx: 0,
             vy: 0,
             dir: DIR_RIGHT,
@@ -139,9 +163,16 @@ pub fn World.new(seed: u64) -> World {
         drive_on: false,
         darkness: 240,
         scroll_x: 0,
-        interact_cd: 0,
         prompt_tx: 2,
         prompt_ty: 3,
+        path,
+        path_len: 0,
+        path_idx: 0,
+        target_tx: 2,
+        target_ty: 4,
+        pending_action: ACTION_NONE,
+        pending_tx: 0,
+        pending_ty: 0,
     }
 }
 
@@ -169,23 +200,8 @@ pub fn World.vines_remaining(w: World) -> i32 {
     count
 }
 
-fn tile_walkable(t: i32) -> bool {
+pub fn tile_walkable(t: i32) -> bool {
     t == TILE_HULL || t == TILE_MOSS || t == TILE_CONDUIT
-}
-
-fn World.can_stand_at(w: World, wx: i64, wy: i64) -> bool {
-    // Foot-circle collider (radius 18 sub-units) so the drifter glides around corners cleanly
-    let r: i64 = 18
-    if wx - r < 0 || wy - r < 0 { return false }
-    if !tile_walkable(w.tile_at((wx - r) / SUB, (wy - r) / SUB)) { return false }
-    if !tile_walkable(w.tile_at((wx + r) / SUB, (wy - r) / SUB)) { return false }
-    if !tile_walkable(w.tile_at((wx - r) / SUB, (wy + r) / SUB)) { return false }
-    if !tile_walkable(w.tile_at((wx + r) / SUB, (wy + r) / SUB)) { return false }
-    true
-}
-
-fn abs_i64(v: i64) -> i64 {
-    if v < 0 { -v } else { v }
 }
 
 fn World.dist_to_tile(w: World, tx: i64, ty: i64) -> i64 {
@@ -194,75 +210,34 @@ fn World.dist_to_tile(w: World, tx: i64, ty: i64) -> i64 {
     abs_i64(w.player.wx - cx) + abs_i64(w.player.wy - cy)
 }
 
-/// Finds the nearest interactable asset in range:
-/// 0=none, 1=wake up, 2=clear vines off asset, 3=restart core, 4=engage drive
-pub fn World.nearby_prompt(w: World) -> i32 {
-    if w.stage == STAGE_SLEEPING { return 1 }
-
-    // Check any overgrown asset within reach (radius 130 manhattan)
-    let best_d: i64 = 130
-    let found_vine = false
-    let ty: i64 = 0
-    while ty < WORLD_H {
-        let tx: i64 = 0
-        while tx < WORLD_W {
-            if w.overgrown_at(tx, ty) != 0 {
-                let d = w.dist_to_tile(tx, ty)
-                if d < best_d {
-                    best_d = d
-                    found_vine = true
-                }
-            }
-            tx = tx + 1
-        }
-        ty = ty + 1
+/// Returns the click action available on tile (tx, ty):
+/// 0=none, 1=wake up, 2=clear vines, 3=restart core, 4=engage drive
+pub fn World.tile_action(w: World, tx: i64, ty: i64) -> i32 {
+    if !w.in_bounds(tx, ty) { return ACTION_NONE }
+    if w.stage == STAGE_SLEEPING {
+        if w.tile_at(tx, ty) == TILE_POD { return ACTION_WAKE }
+        return ACTION_NONE
     }
-    if found_vine { return 2 }
-
-    // Clean Core -> restart power
-    if !w.power_on && w.overgrown_at(4, 3) == 0 && w.dist_to_tile(4, 3) < 130 {
-        return 3
+    if w.overgrown_at(tx, ty) != 0 {
+        return ACTION_CLEAR_VINES
     }
-    // Powered & clean Helm -> engage drive
-    if w.power_on && !w.drive_on && w.overgrown_at(7, 3) == 0 && w.dist_to_tile(7, 3) < 130 {
-        return 4
+    if tx == 4 && ty == 3 && !w.power_on && w.overgrown_at(4, 3) == 0 {
+        return ACTION_START_CORE
     }
-    0
+    if tx == 7 && ty == 3 && w.power_on && !w.drive_on && w.overgrown_at(7, 3) == 0 {
+        return ACTION_START_DRIVE
+    }
+    ACTION_NONE
 }
 
-fn World.sync_prompt_target(mut w: World) {
-    if w.stage == STAGE_SLEEPING {
-        w.prompt_tx = 2
-        w.prompt_ty = 3
-        return
+/// Nearby prompt for dev/HUD compatibility:
+/// 0=none, 1=wake up, 2=clear vines, 3=restart core, 4=engage drive
+pub fn World.nearby_prompt(w: World) -> i32 {
+    if w.stage == STAGE_SLEEPING { return ACTION_WAKE }
+    if w.pending_action != ACTION_NONE {
+        return w.tile_action(w.pending_tx, w.pending_ty)
     }
-    let best_d: i64 = 130
-    let found = false
-    let ty: i64 = 0
-    while ty < WORLD_H {
-        let tx: i64 = 0
-        while tx < WORLD_W {
-            if w.overgrown_at(tx, ty) != 0 {
-                let d = w.dist_to_tile(tx, ty)
-                if d < best_d {
-                    best_d = d
-                    w.prompt_tx = tx
-                    w.prompt_ty = ty
-                    found = true
-                }
-            }
-            tx = tx + 1
-        }
-        ty = ty + 1
-    }
-    if found { return }
-    if !w.power_on && w.overgrown_at(4, 3) == 0 && w.dist_to_tile(4, 3) < 130 {
-        w.prompt_tx = 4
-        w.prompt_ty = 3
-    } else if w.power_on && !w.drive_on && w.overgrown_at(7, 3) == 0 && w.dist_to_tile(7, 3) < 130 {
-        w.prompt_tx = 7
-        w.prompt_ty = 3
-    }
+    ACTION_NONE
 }
 
 fn World.update_stage(mut w: World) {
@@ -278,34 +253,262 @@ fn World.update_stage(mut w: World) {
     }
 }
 
-pub fn World.interact(mut w: World) -> bool {
-    w.sync_prompt_target()
-    let p = w.nearby_prompt()
-    if p == 1 {
+fn World.execute_action_at(mut w: World, tx: i64, ty: i64) -> bool {
+    let act = w.tile_action(tx, ty)
+    if act == ACTION_WAKE {
         w.stage = STAGE_CLEAN_CORE
-        w.sync_prompt_target()
         return true
     }
-    if p == 2 {
-        let idx = tile_idx(w.prompt_tx, w.prompt_ty)
-        w.overgrown[idx] = 0
+    if act == ACTION_CLEAR_VINES {
+        w.overgrown[tile_idx(tx, ty)] = 0
         w.update_stage()
-        w.sync_prompt_target()
         return true
     }
-    if p == 3 {
+    if act == ACTION_START_CORE {
         w.power_on = true
         w.update_stage()
-        w.sync_prompt_target()
         return true
     }
-    if p == 4 {
+    if act == ACTION_START_DRIVE {
         w.drive_on = true
         w.update_stage()
-        w.sync_prompt_target()
         return true
     }
     false
+}
+
+/// Interacts with the pending target or nearest interactable asset in reach.
+pub fn World.interact(mut w: World) -> bool {
+    if w.stage == STAGE_SLEEPING {
+        w.stage = STAGE_CLEAN_CORE
+        return true
+    }
+    if w.pending_action != ACTION_NONE {
+        let tx = w.pending_tx
+        let ty = w.pending_ty
+        w.pending_action = ACTION_NONE
+        return w.execute_action_at(tx, ty)
+    }
+    let best_d: i64 = 160
+    let best_tx: i64 = -1
+    let best_ty: i64 = -1
+    let ty: i64 = 0
+    while ty < WORLD_H {
+        let tx: i64 = 0
+        while tx < WORLD_W {
+            if w.tile_action(tx, ty) != ACTION_NONE {
+                let d = w.dist_to_tile(tx, ty)
+                if d < best_d {
+                    best_d = d
+                    best_tx = tx
+                    best_ty = ty
+                }
+            }
+            tx = tx + 1
+        }
+        ty = ty + 1
+    }
+    if best_tx >= 0 {
+        return w.execute_action_at(best_tx, best_ty)
+    }
+    false
+}
+
+/// Grid BFS pathfinding (8-directional with strict corner-cutting prevention).
+/// Writes path tile indices into w.path[0..w.path_len] starting from the first step after start.
+fn World.find_path_to(mut w: World, goal_tx: i64, goal_ty: i64) -> bool {
+    if !w.in_bounds(goal_tx, goal_ty) || !tile_walkable(w.tile_at(goal_tx, goal_ty)) {
+        return false
+    }
+    let start_tx = w.player.wx / SUB
+    let start_ty = w.player.wy / SUB
+    if !w.in_bounds(start_tx, start_ty) { return false }
+
+    if start_tx == goal_tx && start_ty == goal_ty {
+        w.path[0] = tile_idx(goal_tx, goal_ty).to_i32()
+        w.path_len = 1
+        w.path_idx = 0
+        w.target_tx = goal_tx
+        w.target_ty = goal_ty
+        return true
+    }
+
+    let visited = Vec.filled<i32>(GRID_LEN, 0)
+    let parent = Vec.filled<i32>(GRID_LEN, -1)
+    let queue = Vec.filled<i32>(GRID_LEN, 0)
+
+    let start_idx = tile_idx(start_tx, start_ty).to_i32()
+    let goal_idx = tile_idx(goal_tx, goal_ty).to_i32()
+    visited[start_idx.to_u64()] = 1
+    queue[0] = start_idx
+    let head: u64 = 0
+    let tail: u64 = 1
+
+    // 4 cardinal directions first, then 4 diagonals (only if both adjacent cardinals are walkable)
+    let dx_arr = Vec.filled<i64>(8, 0)
+    let dy_arr = Vec.filled<i64>(8, 0)
+    dx_arr[0] = 1
+    dy_arr[0] = 0
+    dx_arr[1] = -1
+    dy_arr[1] = 0
+    dx_arr[2] = 0
+    dy_arr[2] = 1
+    dx_arr[3] = 0
+    dy_arr[3] = -1
+    dx_arr[4] = 1
+    dy_arr[4] = 1
+    dx_arr[5] = 1
+    dy_arr[5] = -1
+    dx_arr[6] = -1
+    dy_arr[6] = 1
+    dx_arr[7] = -1
+    dy_arr[7] = -1
+
+    let found = false
+    while head < tail && !found {
+        let cur = queue[head]
+        head = head + 1
+        let cx = cur.to_i64() % WORLD_W
+        let cy = cur.to_i64() / WORLD_W
+
+        let d: u64 = 0
+        while d < 8 {
+            let ddx = dx_arr[d]
+            let ddy = dy_arr[d]
+            let nx = cx + ddx
+            let ny = cy + ddy
+            if w.in_bounds(nx, ny) && tile_walkable(w.tile_at(nx, ny)) {
+                let can_diag = true
+                if ddx != 0 && ddy != 0 {
+                    if !tile_walkable(w.tile_at(cx + ddx, cy)) || !tile_walkable(w.tile_at(cx, cy + ddy)) {
+                        can_diag = false
+                    }
+                }
+                if can_diag {
+                    let nidx = tile_idx(nx, ny)
+                    if visited[nidx] == 0 {
+                        visited[nidx] = 1
+                        parent[nidx] = cur
+                        if nidx.to_i32() == goal_idx {
+                            found = true
+                        }
+                        queue[tail] = nidx.to_i32()
+                        tail = tail + 1
+                    }
+                }
+            }
+            d = d + 1
+        }
+    }
+
+    if !found { return false }
+
+    // Reconstruct reversed path from goal back to start
+    let rev = Vec.filled<i32>(GRID_LEN, 0)
+    let len: u64 = 0
+    let cur = goal_idx
+    while cur != start_idx && cur >= 0 && len < GRID_LEN {
+        rev[len] = cur
+        len = len + 1
+        cur = parent[cur.to_u64()]
+    }
+
+    let i: u64 = 0
+    while i < len {
+        w.path[i] = rev[len - 1 - i]
+        i = i + 1
+    }
+    w.path_len = len
+    w.path_idx = 0
+    w.target_tx = goal_tx
+    w.target_ty = goal_ty
+    true
+}
+
+/// Click on tile (tx, ty):
+/// - If sleeping: wakes up; if clicking another tile, also moves/interacts with it.
+/// - If clicking an interactable prop: walks to nearest adjacent walkable tile and auto-interacts.
+/// - If clicking a walkable tile: paths there smoothly.
+pub fn World.click_tile(mut w: World, tx: i64, ty: i64) -> bool {
+    if !w.in_bounds(tx, ty) { return false }
+
+    if w.stage == STAGE_SLEEPING {
+        if w.tile_at(tx, ty) == TILE_VOID { return false }
+        w.stage = STAGE_CLEAN_CORE
+        if w.tile_at(tx, ty) == TILE_POD {
+            return true
+        }
+        // Fall through so clicking directly on the Core or deck wakes up AND walks there
+    }
+
+    let act = w.tile_action(tx, ty)
+    if act != ACTION_NONE {
+        // Already adjacent (any of the 8 surrounding tiles)? Interact immediately!
+        let ptx = w.player.wx / SUB
+        let pty = w.player.wy / SUB
+        if abs_i64(ptx - tx) <= 1 && abs_i64(pty - ty) <= 1 {
+            w.path_len = 0
+            w.path_idx = 0
+            w.pending_action = ACTION_NONE
+            // Face the asset we interacted with
+            let fdx = (tx * SUB + 50) - w.player.wx
+            let fdy = (ty * SUB + 50) - w.player.wy
+            let sx = fdx - fdy
+            let sy = fdx + fdy
+            if abs_i64(sx) >= abs_i64(sy) {
+                w.player.dir = if sx >= 0 { DIR_RIGHT } else { DIR_LEFT }
+            } else {
+                w.player.dir = if sy >= 0 { DIR_DOWN } else { DIR_UP }
+            }
+            return w.execute_action_at(tx, ty)
+        }
+
+        // Otherwise pick the nearest walkable adjacent tile (prefer cardinal neighbors)
+        let best_score: i64 = 999999
+        let best_ax: i64 = -1
+        let best_ay: i64 = -1
+        let oy: i64 = -1
+        while oy <= 1 {
+            let ox: i64 = -1
+            while ox <= 1 {
+                if ox != 0 || oy != 0 {
+                    let ax = tx + ox
+                    let ay = ty + oy
+                    if w.in_bounds(ax, ay) && tile_walkable(w.tile_at(ax, ay)) {
+                        let diag_pen: i64 = if ox != 0 && oy != 0 { 45 } else { 0 }
+                        let score = w.dist_to_tile(ax, ay) + diag_pen
+                        if score < best_score {
+                            best_score = score
+                            best_ax = ax
+                            best_ay = ay
+                        }
+                    }
+                }
+                ox = ox + 1
+            }
+            oy = oy + 1
+        }
+        if best_ax >= 0 && w.find_path_to(best_ax, best_ay) {
+            w.pending_action = act
+            w.pending_tx = tx
+            w.pending_ty = ty
+            w.prompt_tx = tx
+            w.prompt_ty = ty
+            return true
+        }
+        return false
+    }
+
+    if tile_walkable(w.tile_at(tx, ty)) {
+        w.pending_action = ACTION_NONE
+        return w.find_path_to(tx, ty)
+    }
+
+    false
+}
+
+pub fn World.has_target(w: World) -> bool {
+    w.path_idx < w.path_len
 }
 
 pub fn World.cycle_darkness(mut w: World) -> i32 {
@@ -314,49 +517,70 @@ pub fn World.cycle_darkness(mut w: World) -> i32 {
     w.darkness
 }
 
-pub fn World.step_with_input(mut w: World, input: u32) -> u64 {
-    if w.interact_cd > 0 { w.interact_cd = w.interact_cd - 1 }
-
-    let want_move = (input & (INPUT_UP | INPUT_DOWN | INPUT_LEFT | INPUT_RIGHT)) != 0
-    let want_interact = (input & INPUT_INTERACT) != 0
-
-    if w.stage == STAGE_SLEEPING {
-        if want_interact || want_move {
-            w.stage = STAGE_CLEAN_CORE
-            w.interact_cd = 15
-        }
-    } else if want_interact && w.interact_cd == 0 {
-        if w.interact() { w.interact_cd = 16 }
-    }
-
-    // Screen-aligned WASD mapped to 2:1 isometric axes with diagonal normalization
-    let sx: i64 = 0
-    let sy: i64 = 0
-    if (input & INPUT_LEFT) != 0 { sx = sx - 1 }
-    if (input & INPUT_RIGHT) != 0 { sx = sx + 1 }
-    if (input & INPUT_UP) != 0 { sy = sy - 1 }
-    if (input & INPUT_DOWN) != 0 { sy = sy + 1 }
-
-    if sx < 0 { w.player.dir = DIR_LEFT }
-    else if sx > 0 { w.player.dir = DIR_RIGHT }
-    else if sy < 0 { w.player.dir = DIR_UP }
-    else if sy > 0 { w.player.dir = DIR_DOWN }
-
-    // Target velocity in 0.1 sub-units/tick (max_speed = 54 => 5.4 sub-units/tick)
-    // Normalize screen diagonals by 707/1000 (~1/sqrt(2)) so all directions feel equal
-    let max_speed: i64 = 52
+pub fn World.step_with_input(mut w: World, _input: u32) -> u64 {
     let target_vx: i64 = 0
     let target_vy: i64 = 0
-    if w.stage != STAGE_SLEEPING && (sx != 0 || sy != 0) {
-        let diag = sx != 0 && sy != 0
-        let scale: i64 = if diag { 707 } else { 1000 }
-        // In 2:1 iso: screen +X => (+1, -1), screen +Y => (+1, +1)
-        target_vx = ((sx + sy) * max_speed * scale) / 1000
-        target_vy = ((sy - sx) * max_speed * scale) / 1000
+    let has_path = w.stage != STAGE_SLEEPING && w.path_idx < w.path_len
+
+    if has_path {
+        let wp = w.path[w.path_idx].to_i64()
+        let wp_wx = (wp % WORLD_W) * SUB + 50
+        let wp_wy = (wp / WORLD_W) * SUB + 50
+        let dx = wp_wx - w.player.wx
+        let dy = wp_wy - w.player.wy
+        let dist = isqrt_i64(dx * dx + dy * dy)
+
+        if dist <= 8 {
+            w.player.wx = wp_wx
+            w.player.wy = wp_wy
+            w.path_idx = w.path_idx + 1
+            if w.path_idx >= w.path_len {
+                // Arrived at final destination
+                w.player.vx = 0
+                w.player.vy = 0
+                if w.pending_action != ACTION_NONE {
+                    let ptx = w.pending_tx
+                    let pty = w.pending_ty
+                    w.pending_action = ACTION_NONE
+                    // Face target prop
+                    let fdx = (ptx * SUB + 50) - w.player.wx
+                    let fdy = (pty * SUB + 50) - w.player.wy
+                    let sx = fdx - fdy
+                    let sy = fdx + fdy
+                    if abs_i64(sx) >= abs_i64(sy) {
+                        w.player.dir = if sx >= 0 { DIR_RIGHT } else { DIR_LEFT }
+                    } else {
+                        w.player.dir = if sy >= 0 { DIR_DOWN } else { DIR_UP }
+                    }
+                    let _ = w.execute_action_at(ptx, pty)
+                }
+            }
+        } else {
+            // Update 4-way isometric screen-aligned facing
+            let sx = dx - dy
+            let sy = dx + dy
+            if abs_i64(sx) >= abs_i64(sy) {
+                w.player.dir = if sx >= 0 { DIR_RIGHT } else { DIR_LEFT }
+            } else {
+                w.player.dir = if sy >= 0 { DIR_DOWN } else { DIR_UP }
+            }
+
+            // Smooth cruise speed = 54 (5.4 sub-units/tick), ease down near final waypoint
+            let max_speed: i64 = 54
+            let is_last = (w.path_idx + 1) >= w.path_len
+            let speed: i64 = if is_last && dist < 35 {
+                let s = (dist * max_speed) / 35
+                if s < 20 { 20 } else { s }
+            } else {
+                max_speed
+            }
+            target_vx = (dx * speed) / dist
+            target_vy = (dy * speed) / dist
+        }
     }
 
-    // Smooth acceleration when moving, crisp deceleration when stopping
-    let accel: i64 = if sx != 0 || sy != 0 { 14 } else { 18 }
+    // Smooth acceleration & crisp deceleration
+    let accel: i64 = if target_vx != 0 || target_vy != 0 { 14 } else { 22 }
     if w.player.vx < target_vx {
         w.player.vx = w.player.vx + accel
         if w.player.vx > target_vx { w.player.vx = target_vx }
@@ -378,22 +602,12 @@ pub fn World.step_with_input(mut w: World, input: u32) -> u64 {
 
     if w.stage != STAGE_SLEEPING {
         if step_x != 0 {
-            let nx = w.player.wx + step_x
-            if w.can_stand_at(nx, w.player.wy) {
-                w.player.wx = nx
-                moved_dist = moved_dist + abs_i64(step_x)
-            } else {
-                w.player.vx = 0
-            }
+            w.player.wx = w.player.wx + step_x
+            moved_dist = moved_dist + abs_i64(step_x)
         }
         if step_y != 0 {
-            let ny = w.player.wy + step_y
-            if w.can_stand_at(w.player.wx, ny) {
-                w.player.wy = ny
-                moved_dist = moved_dist + abs_i64(step_y)
-            } else {
-                w.player.vy = 0
-            }
+            w.player.wy = w.player.wy + step_y
+            moved_dist = moved_dist + abs_i64(step_y)
         }
     }
 
@@ -412,64 +626,62 @@ pub fn World.step_with_input(mut w: World, input: u32) -> u64 {
         w.scroll_x = w.scroll_x + 1
     }
 
-    w.sync_prompt_target()
     w.clock.advance(1)
 }
 
-test "cleanup tutorial: clear vines on core, lamps, and helm" {
+test "click-only pathfinding and auto-interact tutorial" {
     let w = World.new(2188)
     assert w.vines_remaining() == 5
-    assert w.overgrown_at(4, 3) == 1
+    assert w.stage == STAGE_SLEEPING
 
-    // Wake up
-    assert w.interact()
+    // Click directly on Core Reactor (4,3) -> wakes up and paths to adjacent tile to clear vines
+    assert w.click_tile(4, 3)
     assert w.stage == STAGE_CLEAN_CORE
+    assert w.has_target()
 
-    // Clean vines off Core Reactor (4,3), then restart power
-    w.player.wx = 350
-    w.player.wy = 350
-    assert w.nearby_prompt() == 2
-    assert w.interact()
+    let ticks: u64 = 0
+    while ticks < 120 && w.has_target() {
+        w.step_with_input(0)
+        ticks = ticks + 1
+    }
+    assert !w.has_target()
     assert w.overgrown_at(4, 3) == 0
     assert w.vines_remaining() == 4
-    assert w.nearby_prompt() == 3
-    assert w.interact()
-    assert w.power_on
 
-    // Clean vines off Helm Console (7,3), then engage drive
-    w.player.wx = 680
-    w.player.wy = 350
-    assert w.nearby_prompt() == 2
-    assert w.interact()
+    // Click Core Reactor again while already adjacent -> immediately powers on!
+    assert w.click_tile(4, 3)
+    assert w.power_on
+    assert w.stage == STAGE_CLEAN_SHIP
+
+    // Click Helm Console (7,3) -> paths around Core and auto-clears vines on arrival
+    assert w.click_tile(7, 3)
+    let t2: u64 = 0
+    while t2 < 200 && w.has_target() {
+        w.step_with_input(0)
+        t2 = t2 + 1
+    }
     assert w.overgrown_at(7, 3) == 0
-    assert w.nearby_prompt() == 4
-    assert w.interact()
+    assert w.stage == STAGE_START_DRIVE
+
+    // Click Helm Console again -> engages drive immediately
+    assert w.click_tile(7, 3)
     assert w.drive_on
     assert w.stage == STAGE_UNDERWAY
 }
 
-test "smooth acceleration, deceleration, and walk frame progression" {
+test "click walkable tile paths smoothly around obstacles" {
     let w = World.new(2188)
-    assert w.interact() // wake up
-    let start_x = w.player.wx
+    assert w.click_tile(2, 3) // wake up at stasis pod
+    assert w.click_tile(6, 4) // click across the deck past Core
+    assert w.has_target()
 
-    // Accelerate over 6 ticks moving right
     let i: u64 = 0
-    while i < 6 {
-        w.step_with_input(INPUT_RIGHT)
+    while i < 200 && w.has_target() {
+        w.step_with_input(0)
         i = i + 1
     }
-    assert w.player.wx > start_x
-    assert w.player.moving
-    assert w.player.vx > 0
-
-    // Release input -> friction brings velocity smoothly back to 0
-    let j: u64 = 0
-    while j < 8 {
-        w.step_with_input(0)
-        j = j + 1
-    }
-    assert w.player.vx == 0
-    assert w.player.vy == 0
+    assert !w.has_target()
+    assert w.player.wx / SUB == 6
+    assert w.player.wy / SUB == 4
     assert !w.player.moving
 }
