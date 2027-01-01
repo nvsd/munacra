@@ -15,6 +15,7 @@ const TILE_CONDUIT = 8;
 const TILE_COT = 9;
 const TILE_KITCHEN = 10;
 const TILE_LOCKER = 11;
+const TILE_BATHROOM = 12;
 
 function hexToRgb(hex) {
   const n = parseInt(hex.replace("#", ""), 16);
@@ -454,6 +455,19 @@ export function createRenderer(canvas, assets) {
               ctx.fill();
               ctx.imageSmoothingEnabled = true;
               ctx.drawImage(assets.lockerImg, pos.sx - lw / 2 + 4, pos.sy + shakeY - lh + 16, lw, lh);
+            },
+          });
+        } else if (t === TILE_BATHROOM) {
+          drawables.push({
+            depth,
+            draw: () => {
+              const bw = 72, bh = 100;
+              ctx.fillStyle = "rgba(4, 6, 10, 0.52)";
+              ctx.beginPath();
+              ctx.ellipse(pos.sx, pos.sy + shakeY + 4, 28, 13, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.imageSmoothingEnabled = true;
+              ctx.drawImage(assets.bathroomImg, pos.sx - bw / 2 + 2, pos.sy + shakeY - bh + 20, bw, bh);
             },
           });
         } else if (t === TILE_HELM) {
