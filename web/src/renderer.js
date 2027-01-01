@@ -6,7 +6,11 @@ const WORLD_H = 8;
 const TILE_VOID = 0;
 const TILE_HULL = 1;
 const TILE_MOSS = 2;
+const TILE_POD = 3;
+const TILE_CORE = 4;
+const TILE_LAMP = 5;
 const TILE_VINES = 6;
+const TILE_HELM = 7;
 const TILE_CONDUIT = 8;
 
 function hexToRgb(hex) {
@@ -244,25 +248,94 @@ export function createRenderer(canvas, assets) {
     const corePos = worldToScreen(4.5, 3.5, w, h);
     const pPos = worldToScreen(s.wx, s.wy, w, h);
 
-    const drawables = [
-      {
-        depth: 4.5 + 3.5,
-        draw: () => {
-          const cw = 104;
-          const ch = 121;
-          ctx.fillStyle = "rgba(4, 6, 10, 0.62)";
-          ctx.beginPath();
-          ctx.ellipse(corePos.sx, corePos.sy + shakeY + 4, 42, 20, 0, 0, Math.PI * 2);
-          ctx.fill();
+    const drawables = [];
+    const lampLights = [];
 
-          ctx.save();
-          if (!s.powerOn) ctx.filter = "brightness(0.45) saturate(0.35)";
-          ctx.imageSmoothingEnabled = true;
-          ctx.drawImage(assets.coreImg, corePos.sx - cw / 2, corePos.sy + shakeY - ch + 22, cw, ch);
-          ctx.restore();
-        },
-      },
-    ];
+    // Populate all modular ship props directly from Blood's tile grid
+    for (let ty = 0; ty < WORLD_H; ty++) {
+      for (let tx = 0; tx < WORLD_W; tx++) {
+        const t = getTile(tx, ty);
+        const pos = worldToScreen(tx + 0.5, ty + 0.5, w, h);
+        const depth = tx + 0.5 + ty + 0.5;
+
+        if (t === TILE_CORE) {
+          drawables.push({
+            depth,
+            draw: () => {
+              const cw = 104, ch = 121;
+              ctx.fillStyle = "rgba(4, 6, 10, 0.62)";
+              ctx.beginPath();
+              ctx.ellipse(pos.sx, pos.sy + shakeY + 4, 42, 20, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.save();
+              if (!s.powerOn) ctx.filter = "brightness(0.45) saturate(0.35)";
+              ctx.imageSmoothingEnabled = true;
+              ctx.drawImage(assets.coreImg, pos.sx - cw / 2, pos.sy + shakeY - ch + 22, cw, ch);
+              ctx.restore();
+            },
+          });
+        } else if (t === TILE_POD) {
+          drawables.push({
+            depth,
+            draw: () => {
+              const pw = 116, ph = 88;
+              ctx.fillStyle = "rgba(4, 6, 10, 0.58)";
+              ctx.beginPath();
+              ctx.ellipse(pos.sx, pos.sy + shakeY + 6, 46, 21, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.imageSmoothingEnabled = true;
+              ctx.drawImage(assets.podImg, pos.sx - pw / 2, pos.sy + shakeY - ph + 24, pw, ph);
+            },
+          });
+        } else if (t === TILE_HELM) {
+          drawables.push({
+            depth,
+            draw: () => {
+              const hw = 104, hh = 94;
+              ctx.fillStyle = "rgba(4, 6, 10, 0.58)";
+              ctx.beginPath();
+              ctx.ellipse(pos.sx, pos.sy + shakeY + 5, 40, 18, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.save();
+              if (!s.powerOn) ctx.filter = "brightness(0.5) saturate(0.4)";
+              ctx.imageSmoothingEnabled = true;
+              ctx.drawImage(assets.helmImg, pos.sx - hw / 2, pos.sy + shakeY - hh + 24, hw, hh);
+              ctx.restore();
+            },
+          });
+        } else if (t === TILE_VINES) {
+          drawables.push({
+            depth,
+            draw: () => {
+              const vw = 92, vh = 75;
+              ctx.fillStyle = "rgba(4, 6, 10, 0.55)";
+              ctx.beginPath();
+              ctx.ellipse(pos.sx, pos.sy + shakeY + 4, 36, 16, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.imageSmoothingEnabled = true;
+              ctx.drawImage(assets.vinesImg, pos.sx - vw / 2, pos.sy + shakeY - vh + 22, vw, vh);
+            },
+          });
+        } else if (t === TILE_LAMP) {
+          lampLights.push({ sx: pos.sx - 8, sy: pos.sy - 62 + shakeY });
+          drawables.push({
+            depth,
+            draw: () => {
+              const lw = 38, lh = 100;
+              ctx.fillStyle = "rgba(4, 6, 10, 0.5)";
+              ctx.beginPath();
+              ctx.ellipse(pos.sx, pos.sy + shakeY + 2, 16, 8, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.save();
+              if (!s.powerOn) ctx.filter = "brightness(0.45) saturate(0.3)";
+              ctx.imageSmoothingEnabled = true;
+              ctx.drawImage(assets.lampImg, pos.sx - lw / 2 - 4, pos.sy + shakeY - lh + 10, lw, lh);
+              ctx.restore();
+            },
+          });
+        }
+      }
+    }
 
     if (s.stage > 0) {
       drawables.push({
@@ -318,6 +391,9 @@ export function createRenderer(canvas, assets) {
 
     if (s.powerOn) {
       drawBloom(corePos.sx, corePos.sy - 26 + shakeY, cfg.coreRadius * 0.78 + pulse, coreRgb, cfg.coreBloom / 100);
+      for (const lp of lampLights) {
+        drawBloom(lp.sx, lp.sy, 110, coreRgb, (cfg.coreBloom / 100) * 0.65);
+      }
     }
 
     const darkFraction = cfg.overrideDarkness ? (cfg.darkness / 100) : (s.darkness / 1000);
@@ -329,12 +405,17 @@ export function createRenderer(canvas, assets) {
 
       lctx.globalCompositeOperation = "destination-out";
       const podPos = worldToScreen(2.5, 3.5, w, h);
-      punchLight(podPos.sx, podPos.sy - 10 + shakeY, 92, 0.8);
+      punchLight(podPos.sx, podPos.sy - 10 + shakeY, 108, 0.85);
       if (s.stage > 0) {
         punchLight(pPos.sx, pPos.sy - 28 + shakeY, cfg.lanternRadius, 0.94);
       }
       if (s.powerOn) {
         punchLight(corePos.sx, corePos.sy - 22 + shakeY, cfg.coreRadius + pulse, 1.0);
+        for (const lp of lampLights) {
+          punchLight(lp.sx, lp.sy + 26, 155, 0.92);
+        }
+        const helmPos = worldToScreen(7.5, 3.5, w, h);
+        punchLight(helmPos.sx, helmPos.sy - 18 + shakeY, 125, 0.85);
       }
       ctx.drawImage(lightCanvas, 0, 0, w, h);
     }
