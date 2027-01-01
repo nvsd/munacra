@@ -1,9 +1,9 @@
 namespace munacra_native
 
-const TILE_W: f32 = 96.0
-const TILE_H: f32 = 48.0
-const SLAB_H: f32 = 18.0
-const PIVOT_X: f32 = 5.0
+const TILE_W: f32 = 88.0
+const TILE_H: f32 = 44.0
+const SLAB_H: f32 = 16.0
+const PIVOT_X: f32 = 6.0
 const PIVOT_Y: f32 = 3.5
 
 const EV_RESIZE: u32 = 2u32
@@ -21,10 +21,14 @@ struct Textures {
     wall_light: u32,
     hull_wall: u32,
     hull_wall_dmg: u32,
+    hull_wall_win: u32,
     cot: u32,
     kitchen: u32,
     locker: u32,
     bathroom: u32,
+    dining: u32,
+    desk: u32,
+    shower: u32,
     player_idle: u32,
     player_walk: u32,
     hull0: u32,
@@ -72,10 +76,14 @@ fn load_all_textures(host: u64) -> Textures needs { ui.WindowHost, std.os.Libc }
         wall_light: load_tex(host, "assets/props/wall_light.png"),
         hull_wall: load_tex(host, "assets/props/hull_wall.png"),
         hull_wall_dmg: load_tex(host, "assets/props/hull_wall_damaged.png"),
+        hull_wall_win: load_tex(host, "assets/props/hull_wall_window.png"),
         cot: load_tex(host, "assets/props/prop_cot.png"),
         kitchen: load_tex(host, "assets/props/prop_kitchenette.png"),
         locker: load_tex(host, "assets/props/prop_locker.png"),
         bathroom: load_tex(host, "assets/props/prop_bathroom.png"),
+        dining: load_tex(host, "assets/props/prop_dining.png"),
+        desk: load_tex(host, "assets/props/prop_desk.png"),
+        shower: load_tex(host, "assets/props/prop_shower.png"),
         player_idle: load_tex(host, "assets/sprites/player_sheet.png"),
         player_walk: load_tex(host, "assets/sprites/player_walk.png"),
         hull0: load_tex(host, "assets/tiles/deck_hull_0.png"),
@@ -154,7 +162,7 @@ fn push_sprite(
 ) {
     let u0: f32 = if flip_x { 1.0 } else { 0.0 }
     let u1: f32 = if flip_x { 0.0 } else { 1.0 }
-    let t: f32 = if dim { 0.34 } else { 1.0 }
+    let t: f32 = if dim { 0.36 } else { 1.0 }
     push_img(mut images, tex, x, y, w, h, u0, 0.0, u1, 1.0, t, t, t, 1.0, band)
 }
 
@@ -199,11 +207,30 @@ fn push_cutaway_wall(
     x1: f32, y1: f32,
     x2: f32, y2: f32,
     damaged: bool,
+    windshield: bool,
+    hatch: bool,
     band: u32,
 ) {
-    let stub_h: f32 = if damaged { 7.0 } else { 13.0 }
-    let body_col = if damaged { ui.Color.srgb(46u8, 40u8, 36u8, 1.0) } else { ui.Color.srgb(37u8, 41u8, 48u8, 1.0) }
-    let cap_col = if damaged { ui.Color.srgb(175u8, 138u8, 96u8, 0.52) } else { ui.Color.srgb(165u8, 178u8, 192u8, 0.55) }
+    if hatch {
+        // Entry hatch threshold strip at (8, 6)
+        push_tri_quad(mut tris, x1, y1, x2, y2, x2, y2 - 5.0, x1, y1 - 5.0, ui.Color.srgb(70u8, 125u8, 175u8, 0.72), band)
+        return
+    }
+    let stub_h: f32 = if damaged { 7.0 } else if windshield { 22.0 } else { 12.0 }
+    let body_col = if damaged {
+        ui.Color.srgb(46u8, 40u8, 36u8, 1.0)
+    } else if windshield {
+        ui.Color.srgb(48u8, 86u8, 108u8, 0.55)
+    } else {
+        ui.Color.srgb(37u8, 41u8, 48u8, 1.0)
+    }
+    let cap_col = if damaged {
+        ui.Color.srgb(175u8, 138u8, 96u8, 0.52)
+    } else if windshield {
+        ui.Color.srgb(130u8, 210u8, 225u8, 0.65)
+    } else {
+        ui.Color.srgb(165u8, 178u8, 192u8, 0.55)
+    }
     push_tri_quad(mut tris, x1, y1, x2, y2, x2, y2 - stub_h, x1, y1 - stub_h, body_col, band)
     push_tri_quad(mut tris, x1, y1 - stub_h, x2, y2 - stub_h, x2, y2 - stub_h - 2.0, x1, y1 - stub_h - 2.0, cap_col, band)
 }
@@ -222,35 +249,22 @@ fn push_diamond_fill(
 }
 
 fn pick_tile(w: munacra_sim.World, sx: f32, sy: f32, vw: f32, vh: f32) -> (i64, i64) {
-    // Check tall props front-to-back first so clicking their upper body hits cleanly
-    let best_depth: i64 = -1
-    let hit_tx: i64 = -1
-    let hit_ty: i64 = -1
-    let ty: i64 = 0
-    while ty < munacra_sim.WORLD_H {
-        let tx: i64 = 0
-        while tx < munacra_sim.WORLD_W {
-            let t = w.tile_at(tx, ty)
-            if t == munacra_sim.TILE_CORE || t == munacra_sim.TILE_POD || t == munacra_sim.TILE_HELM || t == munacra_sim.TILE_LAMP {
-                let d = tx + ty
-                if d >= best_depth {
-                    let px = world_to_screen_x(tx.to_f32() + 0.5, ty.to_f32() + 0.5, vw)
-                    let py = world_to_screen_y(tx.to_f32() + 0.5, ty.to_f32() + 0.5, vh)
-                    let hw: f32 = if t == munacra_sim.TILE_LAMP { 28.0 } else if t == munacra_sim.TILE_POD { 36.0 } else { 46.0 }
-                    let top: f32 = if t == munacra_sim.TILE_POD { 104.0 } else if t == munacra_sim.TILE_CORE { 96.0 } else { 76.0 }
-                    let bot: f32 = 20.0
-                    if sx >= px - hw && sx <= px + hw && sy >= py - top && sy <= py + bot {
-                        best_depth = d
-                        hit_tx = tx
-                        hit_ty = ty
-                    }
-                }
-            }
-            tx = tx + 1
-        }
-        ty = ty + 1
+    // Hit-test tall interactables (2x2 Core, Upright Pod, Helm) first
+    let core_cx = world_to_screen_x(1.0, 2.0, vw)
+    let core_cy = world_to_screen_y(1.0, 2.0, vh)
+    if sx >= core_cx - 72.0 && sx <= core_cx + 72.0 && sy >= core_cy - 145.0 && sy <= core_cy + 26.0 {
+        return (munacra_sim.CORE_TX, munacra_sim.CORE_TY)
     }
-    if hit_tx >= 0 { return (hit_tx, hit_ty) }
+    let pod_cx = world_to_screen_x(5.5, 0.5, vw)
+    let pod_cy = world_to_screen_y(5.5, 0.5, vh)
+    if sx >= pod_cx - 34.0 && sx <= pod_cx + 34.0 && sy >= pod_cy - 102.0 && sy <= pod_cy + 14.0 {
+        return (munacra_sim.POD_TX, munacra_sim.POD_TY)
+    }
+    let helm_cx = world_to_screen_x(11.5, 3.5, vw)
+    let helm_cy = world_to_screen_y(11.5, 3.5, vh)
+    if sx >= helm_cx - 54.0 && sx <= helm_cx + 54.0 && sy >= helm_cy - 88.0 && sy <= helm_cy + 28.0 {
+        return (munacra_sim.HELM_TX, munacra_sim.HELM_TY)
+    }
     (screen_to_tile_x(sx, sy, vw, vh), screen_to_tile_y(sx, sy, vw, vh))
 }
 
@@ -281,7 +295,7 @@ fn render_frame(
     while gy < vh + gw {
         let gx: f32 = ox - gw
         while gx < vw + gw {
-            push_img(mut images, tex.ground, gx, gy, gw, gw, 0.0, 0.0, 1.0, 1.0, 0.42, 0.44, 0.48, 1.0, 0u32)
+            push_img(mut images, tex.ground, gx, gy, gw, gw, 0.0, 0.0, 1.0, 1.0, 0.40, 0.42, 0.46, 1.0, 0u32)
             gx = gx + gw
         }
         gy = gy + gw
@@ -329,7 +343,12 @@ fn render_frame(
                 } else {
                     if variant == 0 { tex.hull0 } else if variant == 1 { tex.hull1 } else if variant == 2 { tex.hull2 } else { tex.hull3 }
                 }
-                push_img(mut images, tile_tex, cx - hw, y, TILE_W, TILE_H, 0.0, 0.0, 1.0, 1.0, 0.92, 0.92, 0.95, 1.0, 1u32)
+                push_img(mut images, tile_tex, cx - hw, y, TILE_W, TILE_H, 0.0, 0.0, 1.0, 1.0, 0.90, 0.90, 0.93, 1.0, 1u32)
+
+                // Doormat at (8, 6) inside the front entry hatch
+                if t == munacra_sim.TILE_MAT {
+                    push_diamond_fill(mut tris, cx, cy, 7.0, ui.Color.srgb(92u8, 76u8, 60u8, 0.85), 2u32)
+                }
             }
             tx = tx + 1
         }
@@ -353,23 +372,24 @@ fn render_frame(
     if w.has_target() {
         let tcx = world_to_screen_x(w.target_tx.to_f32() + 0.5, w.target_ty.to_f32() + 0.5, vw)
         let tcy = world_to_screen_y(w.target_tx.to_f32() + 0.5, w.target_ty.to_f32() + 0.5, vh)
-        push_diamond_fill(mut tris, tcx, tcy, 12.0, ui.Color.srgb(230u8, 240u8, 248u8, 0.22), 2u32)
+        push_diamond_fill(mut tris, tcx, tcy, 11.0, ui.Color.srgb(230u8, 240u8, 248u8, 0.22), 2u32)
     }
 
     // Sims-style room cutaway state
     let pwx = w.player.wx.to_f32() / 100.0
     let pwy = w.player.wy.to_f32() / 100.0
-    let in_core_room = w.stage > 0 && pwx >= 2.0 && pwx < 5.0 && pwy >= 1.0 && pwy < 4.0
-    let in_stasis_closet = w.stage > 0 && pwx >= 1.0 && pwx < 2.0 && pwy >= 4.0 && pwy < 6.0
+    let in_engine_bay = w.stage > 0 && pwx < 3.0 && pwy < 5.0
+    let in_bathroom = w.stage > 0 && pwx < 3.0 && pwy >= 5.0
+    let in_cabin = w.stage > 0 && pwx >= 3.0 && pwx < 9.0
 
-    // Bands 10..190: Painter-sorted walls, props, wall lights, vines, and player
-    // Each isometric diagonal depth (tx + ty) gets 6 sub-bands:
-    //   +0: back walls (NE/NW)
+    // Bands 10..200: Painter-sorted walls, windows, wall lights, props, vines, and player
+    // Each isometric diagonal depth (tx + ty, max 17) gets 6 sub-bands (10..118):
+    //   +0: back walls (NE/NW, windows, breaches)
     //   +1: wall-mounted lights on back walls
     //   +2: props & furniture
     //   +3: vines draped over props
-    //   +4: player (if on this depth)
-    //   +5: front cutaway walls (SE/SW)
+    //   +4: player
+    //   +5: front cutaway walls / bow windshield / entry hatch
     let py_i: i64 = 0
     while py_i < munacra_sim.WORLD_H {
         let px_i: i64 = 0
@@ -386,72 +406,120 @@ fn render_frame(
                 let is_ov = w.overgrown_at(px_i, py_i) != 0
                 let flip_v = ((px_i + py_i) % 2) == 1
 
-                // Back NE wall (exterior or interior)
+                // Back NE wall (exterior, window, breach, or interior Engine Bay/Bathroom divider)
                 let ne_void = w.tile_at(px_i, py_i - 1) == munacra_sim.TILE_VOID
                 let ne_int = w.has_interior_wall_ne(px_i, py_i)
                 if ne_void || ne_int {
-                    let cut_int = ne_int && in_core_room && py_i == 4 && px_i >= 2 && px_i <= 4
+                    let cut_int = ne_int && in_engine_bay
                     if cut_int {
-                        push_cutaway_wall(mut tris, cx, y, cx + hw, y + hh, false, base_band)
+                        push_cutaway_wall(mut tris, cx, y, cx + hw, y + hh, false, false, false, base_band)
                     } else {
-                        let wt = if ne_void && is_dmg { tex.hull_wall_dmg } else { tex.hull_wall }
-                        push_sprite(mut images, wt, cx - 4.0, y + 26.0 - 92.0, 56.0, 92.0, false, false, base_band)
+                        let wt: u32 = if ne_void && is_dmg {
+                            tex.hull_wall_dmg
+                        } else if ne_void && w.has_window_ne(px_i, py_i) {
+                            tex.hull_wall_win
+                        } else {
+                            tex.hull_wall
+                        }
+                        push_sprite(mut images, wt, cx - 4.0, y + 24.0 - 84.0, 52.0, 84.0, false, false, base_band)
                     }
                 }
 
-                // Back NW wall (exterior or interior)
+                // Back NW wall (exterior stern, stern window, breach, or interior room dividers)
                 let nw_void = w.tile_at(px_i - 1, py_i) == munacra_sim.TILE_VOID
                 let nw_int = w.has_interior_wall_nw(px_i, py_i)
                 if nw_void || nw_int {
                     let cut_int = nw_int && (
-                        (in_core_room && px_i == 5 && (py_i == 1 || py_i == 3)) ||
-                        (in_stasis_closet && px_i == 2 && py_i == 4)
+                        (in_engine_bay && px_i == 3 && py_i < 5) ||
+                        (in_bathroom && px_i == 3 && py_i >= 5) ||
+                        (in_cabin && px_i == 9)
                     )
                     if cut_int {
-                        push_cutaway_wall(mut tris, cx, y, cx - hw, y + hh, false, base_band)
+                        push_cutaway_wall(mut tris, cx, y, cx - hw, y + hh, false, false, false, base_band)
                     } else {
-                        let wt = if nw_void && is_dmg { tex.hull_wall_dmg } else { tex.hull_wall }
-                        push_sprite(mut images, wt, cx - 52.0, y + 26.0 - 92.0, 56.0, 92.0, true, false, base_band)
+                        let wt: u32 = if nw_void && is_dmg {
+                            tex.hull_wall_dmg
+                        } else if nw_void && w.has_window_nw(px_i, py_i) {
+                            tex.hull_wall_win
+                        } else {
+                            tex.hull_wall
+                        }
+                        push_sprite(mut images, wt, cx - 48.0, y + 24.0 - 84.0, 52.0, 84.0, true, false, base_band)
                     }
                 }
 
-                // Front SE & SW cutaway wall stubs
+                // Front SE cutaway wall (or bow windshield / bow hull breach)
                 if w.tile_at(px_i + 1, py_i) == munacra_sim.TILE_VOID {
-                    push_cutaway_wall(mut tris, cx + hw, y + hh, cx, y + TILE_H, is_dmg, base_band + 5u32)
+                    let is_ws = w.has_windshield_se(px_i, py_i)
+                    push_cutaway_wall(mut tris, cx + hw, y + hh, cx, y + TILE_H, is_dmg, is_ws, false, base_band + 5u32)
                 }
+                // Front SW cutaway wall (or entry hatch at (8, 6))
                 if w.tile_at(px_i, py_i + 1) == munacra_sim.TILE_VOID {
-                    push_cutaway_wall(mut tris, cx - hw, y + hh, cx, y + TILE_H, is_dmg, base_band + 5u32)
+                    let is_hatch = px_i == 8 && py_i == 6
+                    push_cutaway_wall(mut tris, cx - hw, y + hh, cx, y + TILE_H, is_dmg, false, is_hatch, base_band + 5u32)
                 }
 
-                // Props & furniture
+                // Wall-mounted bulkhead lights from the floorplan:
+                // (1,0), (3,0), (7,0), (10,0) on NE back wall + (2,5) on Bathroom NE interior wall
+                let has_ne_light = (py_i == 0 && (px_i == 1 || px_i == 3 || px_i == 7 || px_i == 10)) || (px_i == 2 && py_i == 5 && !in_engine_bay)
+                if has_ne_light {
+                    let lit = w.power_on && !is_ov
+                    push_sprite(mut images, tex.wall_light, cx + 8.0, cy - 66.0, 26.0, 25.0, false, !lit, base_band + 1u32)
+                    if is_ov && t == munacra_sim.TILE_LAMP {
+                        push_sprite(mut images, tex.vines, cx - 1.0, cy - 70.0, 42.0, 44.0, flip_v, false, base_band + 1u32)
+                    }
+                }
+
+                // Props & household furniture
                 if t == munacra_sim.TILE_CORE {
-                    push_sprite(mut images, tex.core, cx - 52.0, cy - 121.0 + 22.0, 104.0, 121.0, false, !w.power_on, base_band + 2u32)
+                    // 2x2 Reactor Core centered over (0..1, 1..2) -> world (1.0, 2.0)
+                    let ccx = world_to_screen_x(1.0, 2.0, vw)
+                    let ccy = world_to_screen_y(1.0, 2.0, vh)
+                    let cband: u32 = 10u32 + (3u32 * 6u32) + 2u32
+                    push_sprite(mut images, tex.core, ccx - 74.0, ccy - 150.0, 148.0, 172.0, false, !w.power_on, cband)
                     if is_ov {
-                        push_sprite(mut images, tex.vines, cx - 63.0, cy - 40.0 - 58.0, 126.0, 116.0, false, false, base_band + 3u32)
+                        push_sprite(mut images, tex.vines, ccx - 84.0, ccy - 134.0, 168.0, 156.0, false, false, cband + 1u32)
                     }
                 } else if t == munacra_sim.TILE_POD {
-                    push_sprite(mut images, tex.pod, cx - 29.0, cy - 117.0 + 16.0, 66.0, 117.0, false, false, base_band + 2u32)
-                } else if t == munacra_sim.TILE_COT {
-                    push_sprite(mut images, tex.cot, cx - 46.0, cy - 66.0 + 20.0, 96.0, 66.0, false, false, base_band + 2u32)
-                } else if t == munacra_sim.TILE_KITCHEN {
-                    push_sprite(mut images, tex.kitchen, cx - 43.0, cy - 103.0 + 22.0, 94.0, 103.0, false, false, base_band + 2u32)
+                    push_sprite(mut images, tex.pod, cx - 26.0, cy - 94.0, 60.0, 106.0, false, false, base_band + 2u32)
                 } else if t == munacra_sim.TILE_LOCKER {
-                    push_sprite(mut images, tex.locker, cx - 24.0, cy - 101.0 + 16.0, 56.0, 101.0, false, false, base_band + 2u32)
+                    push_sprite(mut images, tex.locker, cx - 22.0, cy - 82.0, 52.0, 94.0, false, false, base_band + 2u32)
+                } else if t == munacra_sim.TILE_COT {
+                    // 1x2 Cot aligned along NW wall at (3, 1..2) -> center (3.5, 2.0)
+                    let cot_x = world_to_screen_x(3.5, 2.0, vw)
+                    let cot_y = world_to_screen_y(3.5, 2.0, vh)
+                    let cot_band: u32 = 10u32 + (5u32 * 6u32) + 2u32
+                    push_sprite(mut images, tex.cot, cot_x - 56.0, cot_y - 54.0, 112.0, 77.0, true, false, cot_band)
+                } else if t == munacra_sim.TILE_KITCHEN {
+                    // Fridge/Stove/Sink galley row centered over (7.5, 0.5)
+                    let kx = world_to_screen_x(7.5, 0.5, vw)
+                    let ky = world_to_screen_y(7.5, 0.5, vh)
+                    push_sprite(mut images, tex.kitchen, kx - 66.0, ky - 114.0, 132.0, 145.0, false, false, base_band + 2u32)
+                } else if t == munacra_sim.TILE_DINING {
+                    // Chair + Table + Chair centered over (6.5, 2.5)
+                    push_sprite(mut images, tex.dining, cx - 78.0, cy - 96.0, 156.0, 134.0, false, false, base_band + 2u32)
+                } else if t == munacra_sim.TILE_DESK {
+                    push_sprite(mut images, tex.desk, cx - 44.0, cy - 78.0, 88.0, 96.0, false, false, base_band + 2u32)
+                } else if t == munacra_sim.TILE_SHOWER {
+                    // 1x2 Shower stall at (0, 5..6) -> center (0.5, 6.0)
+                    let sx = world_to_screen_x(0.5, 6.0, vw)
+                    let sy = world_to_screen_y(0.5, 6.0, vh)
+                    let sband: u32 = 10u32 + (6u32 * 6u32) + 2u32
+                    push_sprite(mut images, tex.shower, sx - 44.0, sy - 108.0, 88.0, 128.0, false, false, sband)
                 } else if t == munacra_sim.TILE_BATHROOM {
-                    push_sprite(mut images, tex.bathroom, cx - 34.0, cy - 100.0 + 20.0, 72.0, 100.0, false, false, base_band + 2u32)
+                    // Toilet + Sink centered over (2.0, 5.5)
+                    let bx = world_to_screen_x(2.0, 5.5, vw)
+                    let by = world_to_screen_y(2.0, 5.5, vh)
+                    let bband: u32 = 10u32 + (7u32 * 6u32) + 2u32
+                    push_sprite(mut images, tex.bathroom, bx - 40.0, by - 88.0, 80.0, 110.0, false, false, bband)
+                } else if t == munacra_sim.TILE_UTILITY {
+                    // Power panel / Water tank / Tools / Crate / Nav rack
+                    push_sprite(mut images, tex.locker, cx - 22.0, cy - 72.0, 48.0, 86.0, (px_i == 0 || px_i == 3), false, base_band + 2u32)
                 } else if t == munacra_sim.TILE_HELM {
-                    push_sprite(mut images, tex.helm, cx - 52.0, cy - 94.0 + 24.0, 104.0, 94.0, false, !w.power_on, base_band + 2u32)
+                    // 1x3 Bow Helm Console at (11, 2..4) -> center (11.5, 3.5)
+                    push_sprite(mut images, tex.helm, cx - 58.0, cy - 82.0, 116.0, 105.0, false, !w.power_on, base_band + 2u32)
                     if is_ov {
-                        push_sprite(mut images, tex.vines, cx - 58.0, cy - 26.0 - 52.0, 116.0, 104.0, true, false, base_band + 3u32)
-                    }
-                } else if t == munacra_sim.TILE_LAMP {
-                    let host_cut = in_core_room && py_i == 4 && px_i >= 2 && px_i <= 4
-                    if !host_cut {
-                        let lit = w.power_on && !is_ov
-                        push_sprite(mut images, tex.wall_light, cx + 8.0, cy - 71.0, 28.0, 27.0, false, !lit, base_band + 1u32)
-                        if is_ov {
-                            push_sprite(mut images, tex.vines, cx - 1.0, cy - 76.0, 46.0, 48.0, flip_v, false, base_band + 1u32)
-                        }
+                        push_sprite(mut images, tex.vines, cx - 64.0, cy - 86.0, 128.0, 114.0, true, false, base_band + 3u32)
                     }
                 }
             }
@@ -460,7 +528,7 @@ fn render_frame(
         py_i = py_i + 1
     }
 
-    // Player character sprite (GPU UV sub-rect from 4x1 idle or 4x4 walk sheet)
+    // Player character sprite
     if w.stage > 0 {
         let px = world_to_screen_x(pwx, pwy, vw)
         let py = world_to_screen_y(pwx, pwy, vh)
@@ -471,7 +539,7 @@ fn render_frame(
             let row_f = w.player.dir.to_f32()
             push_img(
                 mut images, tex.player_walk,
-                px - 37.0, py - 80.0, 74.0, 84.0,
+                px - 34.0, py - 74.0, 68.0, 78.0,
                 col_f * 0.25, row_f * 0.25, (col_f + 1.0) * 0.25, (row_f + 1.0) * 0.25,
                 1.0, 1.0, 1.0, 1.0,
                 p_band,
@@ -480,7 +548,7 @@ fn render_frame(
             let col_f = w.player.dir.to_f32()
             push_img(
                 mut images, tex.player_idle,
-                px - 37.0, py - 80.0, 74.0, 84.0,
+                px - 34.0, py - 74.0, 68.0, 78.0,
                 col_f * 0.25, 0.0, (col_f + 1.0) * 0.25, 1.0,
                 1.0, 1.0, 1.0, 1.0,
                 p_band,
@@ -489,33 +557,32 @@ fn render_frame(
     }
 
     // Band 210: Moody darkness tint + Hardware Metal Gaussian radial glows (QUAD_GLOW)
-    let dark_a = (w.darkness.to_f32() / 1000.0) * 0.56
+    let dark_a = (w.darkness.to_f32() / 1000.0) * 0.54
     push_quad(mut quads, 0.0, 0.0, vw, vh, ui.engine.QUAD_RECT, ui.Color.srgb(6u8, 10u8, 16u8, dark_a), 0.0, 210u32)
 
-    // Cold cyan stasis pod glow
-    let pod_x = world_to_screen_x(munacra_sim.POD_TX.to_f32() + 0.5, munacra_sim.POD_TY.to_f32() + 0.5, vw)
-    let pod_y = world_to_screen_y(munacra_sim.POD_TX.to_f32() + 0.5, munacra_sim.POD_TY.to_f32() + 0.5, vh) - 36.0
+    // Cold cyan stasis pod glow at (5, 0)
+    let pod_x = world_to_screen_x(5.5, 0.5, vw)
+    let pod_y = world_to_screen_y(5.5, 0.5, vh) - 34.0
     push_quad(mut quads, pod_x - 95.0, pod_y - 95.0, 190.0, 190.0, ui.engine.QUAD_GLOW, ui.Color.srgb(90u8, 210u8, 240u8, 0.34), 0.42, 211u32)
 
     // Warm Core Reactor & Wall Light glows when powered on
     if w.power_on {
-        let core_x = world_to_screen_x(munacra_sim.CORE_TX.to_f32() + 0.5, munacra_sim.CORE_TY.to_f32() + 0.5, vw)
-        let core_y = world_to_screen_y(munacra_sim.CORE_TX.to_f32() + 0.5, munacra_sim.CORE_TY.to_f32() + 0.5, vh) - 32.0
-        push_quad(mut quads, core_x - 210.0, core_y - 210.0, 420.0, 420.0, ui.engine.QUAD_GLOW, ui.Color.srgb(255u8, 168u8, 72u8, 0.46), 0.45, 211u32)
+        let core_x = world_to_screen_x(1.0, 2.0, vw)
+        let core_y = world_to_screen_y(1.0, 2.0, vh) - 42.0
+        push_quad(mut quads, core_x - 230.0, core_y - 230.0, 460.0, 460.0, ui.engine.QUAD_GLOW, ui.Color.srgb(255u8, 168u8, 72u8, 0.48), 0.45, 211u32)
 
-        let ly: i64 = 0
-        while ly < munacra_sim.WORLD_H {
-            let lx: i64 = 0
-            while lx < munacra_sim.WORLD_W {
-                if w.tile_at(lx, ly) == munacra_sim.TILE_LAMP && w.overgrown_at(lx, ly) == 0 {
-                    let sx = world_to_screen_x(lx.to_f32() + 0.5, ly.to_f32() + 0.5, vw) + 18.0
-                    let sy = world_to_screen_y(lx.to_f32() + 0.5, ly.to_f32() + 0.5, vh) - 48.0
-                    push_quad(mut quads, sx - 140.0, sy - 140.0, 280.0, 280.0, ui.engine.QUAD_GLOW, ui.Color.srgb(255u8, 180u8, 92u8, 0.34), 0.45, 211u32)
-                }
-                lx = lx + 1
-            }
-            ly = ly + 1
-        }
+        // Cabin & Cockpit wall lights
+        let l1x = world_to_screen_x(3.5, 0.5, vw) + 16.0
+        let l1y = world_to_screen_y(3.5, 0.5, vh) - 42.0
+        push_quad(mut quads, l1x - 140.0, l1y - 140.0, 280.0, 280.0, ui.engine.QUAD_GLOW, ui.Color.srgb(255u8, 180u8, 92u8, 0.32), 0.45, 211u32)
+
+        let l2x = world_to_screen_x(7.5, 0.5, vw) + 16.0
+        let l2y = world_to_screen_y(7.5, 0.5, vh) - 42.0
+        push_quad(mut quads, l2x - 140.0, l2y - 140.0, 280.0, 280.0, ui.engine.QUAD_GLOW, ui.Color.srgb(255u8, 180u8, 92u8, 0.32), 0.45, 211u32)
+
+        let l3x = world_to_screen_x(10.5, 0.5, vw) + 16.0
+        let l3y = world_to_screen_y(10.5, 0.5, vh) - 42.0
+        push_quad(mut quads, l3x - 140.0, l3y - 140.0, 280.0, 280.0, ui.engine.QUAD_GLOW, ui.Color.srgb(255u8, 180u8, 92u8, 0.30), 0.45, 211u32)
     }
 
     // Band 220: Subtle rain streaks
@@ -523,7 +590,7 @@ fn render_frame(
     let w_i = vw.to_i64()
     let h_i = vh.to_i64()
     if w_i > 64 && h_i > 64 {
-        while ri < 55 {
+        while ri < 60 {
             let rx = ((ri.to_i64() * 71 + w.clock.tick.to_i64() * 2) % (w_i + 40)) - 20
             let ry = ((ri.to_i64() * 47 + w.clock.tick.to_i64() * 9) % (h_i + 40)) - 20
             push_quad(mut quads, rx.to_f32(), ry.to_f32(), 1.0, 11.0, ui.engine.QUAD_RECT, ui.Color.srgb(185u8, 210u8, 225u8, 0.16), 0.0, 220u32)
@@ -559,8 +626,8 @@ pub fn main() -> u8 {
         }
 
         let headless = shot_path.len() > 0
-        let vw: f32 = 1080.0
-        let vh: f32 = 760.0
+        let vw: f32 = 1280.0
+        let vh: f32 = 820.0
         let kind: u64 = if headless { ui.WINDOW_HEADLESS_DAEMON } else { 0u64 }
         let title_bytes = std.bytes.of_str("munacra")
         let host = ui.WindowHost.open(vw.to_u64(), vh.to_u64(), title_bytes.view_of(), kind)
@@ -618,7 +685,6 @@ pub fn main() -> u8 {
                     hover_ty = ty
                     let _ = world.click_tile(tx, ty)
                 } else if ev.kind == EV_KEY {
-                    // 'r' / 'R' resets world
                     if ev.a == 114i32 || ev.a == 82i32 {
                         world = munacra_sim.World.new(2188)
                     }

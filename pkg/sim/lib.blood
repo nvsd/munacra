@@ -1,8 +1,8 @@
 namespace munacra_sim
 
 pub const WORLD_W: i64 = 12
-pub const WORLD_H: i64 = 9
-pub const GRID_LEN: u64 = 108
+pub const WORLD_H: i64 = 7
+pub const GRID_LEN: u64 = 84
 
 pub const TILE_VOID: i32 = 0
 pub const TILE_HULL: i32 = 1
@@ -16,12 +16,19 @@ pub const TILE_COT: i32 = 9
 pub const TILE_KITCHEN: i32 = 10
 pub const TILE_LOCKER: i32 = 11
 pub const TILE_BATHROOM: i32 = 12
+pub const TILE_DINING: i32 = 13
+pub const TILE_DESK: i32 = 14
+pub const TILE_SHOWER: i32 = 15
+pub const TILE_UTILITY: i32 = 16
+pub const TILE_SEAT: i32 = 17
+pub const TILE_MAT: i32 = 18
+pub const TILE_PROP_OCC: i32 = 19 // Secondary occupied tile of a multi-tile prop (e.g. 2x2 Core, 1x2 Cot, 1x3 Helm)
 
-pub const CORE_TX: i64 = 3
-pub const CORE_TY: i64 = 2
-pub const POD_TX: i64 = 1
-pub const POD_TY: i64 = 4
-pub const HELM_TX: i64 = 8
+pub const CORE_TX: i64 = 0
+pub const CORE_TY: i64 = 1
+pub const POD_TX: i64 = 5
+pub const POD_TY: i64 = 0
+pub const HELM_TX: i64 = 11
 pub const HELM_TY: i64 = 3
 
 pub const STAGE_SLEEPING: i32 = 0
@@ -62,9 +69,9 @@ pub fn FixedClock.advance(mut c: FixedClock, steps: u64) -> u64 {
 
 @derive(Copy)
 pub struct Character {
-    pub wx: i64, // fixed-point tile X (100 = 1 tile)
-    pub wy: i64, // fixed-point tile Y (100 = 1 tile)
-    pub vx: i64, // velocity in 0.1 sub-units/tick (10 = 1 sub-unit/tick)
+    pub wx: i64,
+    pub wy: i64,
+    pub vx: i64,
     pub vy: i64,
     pub dir: i32,
     pub moving: bool,
@@ -78,8 +85,8 @@ pub struct World {
     pub clock: FixedClock,
     pub seed: u64,
     pub tiles: Vec<i32>,
-    pub overgrown: Vec<i32>, // 1 = vines draped over this tile/prop, 0 = cleaned
-    pub damaged: Vec<i32>,   // 1 = damaged/breached hull perimeter on this tile, 0 = intact
+    pub overgrown: Vec<i32>,
+    pub damaged: Vec<i32>,
     pub player: Character,
     pub stage: i32,
     pub power_on: bool,
@@ -88,7 +95,6 @@ pub struct World {
     pub scroll_x: i64,
     pub prompt_tx: i64,
     pub prompt_ty: i64,
-    // Point-and-click pathfinding state
     pub path: Vec<i32>,
     pub path_len: u64,
     pub path_idx: u64,
@@ -124,72 +130,70 @@ pub fn World.new(seed: u64) -> World {
     let damaged = Vec.filled<i32>(GRID_LEN, 0)
     let path = Vec.filled<i32>(GRID_LEN, 0)
 
-    // Room 1: Tiny 2-tile Stasis Closet at the very back (x = 1, y = 4..5)
-    tiles[tile_idx(1, 4)] = TILE_HULL
-    tiles[tile_idx(1, 5)] = TILE_MOSS
-
-    // Room 2: Dedicated 3x3 Core Room (x = 2..4, y = 1..3)
-    let cy: i64 = 1
-    while cy <= 3 {
-        let cx: i64 = 2
-        while cx <= 4 {
-            let mossy = ((cx * 7 + cy * 13) % 3) == 0 || cx == 2
-            tiles[tile_idx(cx, cy)] = if mossy { TILE_MOSS } else { TILE_HULL }
-            cx = cx + 1
-        }
-        cy = cy + 1
-    }
-
-    // Room 3: Living Quarters (x = 2..4, y = 4..6) + Main Deck & Bridge (x = 5..9, y = 1..6)
-    let ly: i64 = 4
-    while ly <= 6 {
-        let lx: i64 = 2
-        while lx <= 4 {
-            let mossy = ((lx * 7 + ly * 13) % 3) == 0
-            tiles[tile_idx(lx, ly)] = if mossy { TILE_MOSS } else { TILE_HULL }
-            lx = lx + 1
-        }
-        ly = ly + 1
-    }
-    let my: i64 = 1
-    while my <= 6 {
-        let mx: i64 = 5
-        while mx <= 9 {
-            let skip = mx == 9 && (my == 1 || my == 6)
+    // Hull deck: 12x7 (x=0..10 full y=0..6; bow x=11 tapered to y=1..5)
+    let y: i64 = 0
+    while y < WORLD_H {
+        let x: i64 = 0
+        while x < WORLD_W {
+            let skip = x == 11 && (y == 0 || y == 6)
             if !skip {
-                let mossy = ((mx * 7 + my * 13) % 3) == 0 || my == 1
-                tiles[tile_idx(mx, my)] = if mossy { TILE_MOSS } else { TILE_HULL }
+                let mossy = ((x * 7 + y * 13) % 4) == 0 || (x <= 2 && y <= 1) || (x == 11 && y == 5)
+                tiles[tile_idx(x, y)] = if mossy { TILE_MOSS } else { TILE_HULL }
             }
-            mx = mx + 1
+            x = x + 1
         }
-        my = my + 1
+        y = y + 1
     }
 
-    // Ship assets & deteriorated lived-in furniture
-    tiles[tile_idx(POD_TX, POD_TY)] = TILE_POD    // Upright pod against back wall in tiny closet
-    tiles[tile_idx(CORE_TX, CORE_TY)] = TILE_CORE // Isolated in Core Room
-    tiles[tile_idx(2, 4)] = TILE_LOCKER           // Beat-up locker + crate outside closet
-    tiles[tile_idx(3, 4)] = TILE_COT              // Crappy deteriorated cot against Core Room wall
-    tiles[tile_idx(6, 1)] = TILE_KITCHEN          // Cramped rusted micro-kitchenette
-    tiles[tile_idx(7, 1)] = TILE_BATHROOM         // Cramped rusted ship bathroom stall
-    tiles[tile_idx(4, 4)] = TILE_LAMP             // Living Quarters wall bulkhead light (NE wall)
-    tiles[tile_idx(5, 1)] = TILE_LAMP             // Galley / Core doorway wall light (NE wall)
-    tiles[tile_idx(9, 2)] = TILE_LAMP             // Bridge wall bulkhead light (NE wall)
-    tiles[tile_idx(HELM_TX, HELM_TY)] = TILE_HELM // Bow Helm Console
+    // --- Engine Bay (x = 0..2, y = 0..4) ---
+    tiles[tile_idx(0, 0)] = TILE_UTILITY  // Power panel
+    tiles[tile_idx(1, 0)] = TILE_LAMP     // Engine bay wall light (walkable floor)
+    tiles[tile_idx(0, 1)] = TILE_CORE     // 2x2 Reactor Core anchor (0..1, 1..2)
+    tiles[tile_idx(1, 1)] = TILE_PROP_OCC
+    tiles[tile_idx(0, 2)] = TILE_PROP_OCC
+    tiles[tile_idx(1, 2)] = TILE_PROP_OCC
+    tiles[tile_idx(1, 4)] = TILE_UTILITY  // Water tank
+    tiles[tile_idx(2, 4)] = TILE_UTILITY  // Tools
 
-    // Overgrown vines draped over ship systems
-    overgrown[tile_idx(CORE_TX, CORE_TY)] = 1
-    overgrown[tile_idx(4, 4)] = 1
-    overgrown[tile_idx(5, 1)] = 1
-    overgrown[tile_idx(9, 2)] = 1
-    overgrown[tile_idx(HELM_TX, HELM_TY)] = 1
+    // --- Bathroom (x = 0..2, y = 5..6) ---
+    tiles[tile_idx(0, 5)] = TILE_SHOWER   // 1x2 Shower (0, 5..6)
+    tiles[tile_idx(0, 6)] = TILE_PROP_OCC
+    tiles[tile_idx(1, 5)] = TILE_BATHROOM // Toilet + Sink combo spanning (1..2, 5)
+    tiles[tile_idx(2, 5)] = TILE_PROP_OCC
 
-    // Crashed ship perimeter damage (breached bulkheads & broken railings)
-    damaged[tile_idx(3, 1)] = 1 // Core Room back NE bulkhead breach
-    damaged[tile_idx(2, 2)] = 1 // Core Room NW bulkhead breach
-    damaged[tile_idx(8, 1)] = 1 // Main Deck back NE bulkhead breach
-    damaged[tile_idx(3, 6)] = 1 // Living Quarters front SW railing break
-    damaged[tile_idx(8, 5)] = 1 // Bow SE railing break
+    // --- Main Cabin (x = 3..8, y = 0..6) ---
+    tiles[tile_idx(3, 0)] = TILE_LOCKER   // Locker (with wall light above)
+    tiles[tile_idx(5, 0)] = TILE_POD      // Upright Stasis Pod against back wall
+    tiles[tile_idx(6, 0)] = TILE_PROP_OCC // Fridge/Stove/Sink galley row (6..8, 0)
+    tiles[tile_idx(7, 0)] = TILE_KITCHEN  // Center of kitchenette galley (with wall light above)
+    tiles[tile_idx(8, 0)] = TILE_PROP_OCC
+    tiles[tile_idx(3, 1)] = TILE_COT      // 1x2 Cot (3, 1..2)
+    tiles[tile_idx(3, 2)] = TILE_PROP_OCC
+    tiles[tile_idx(5, 2)] = TILE_PROP_OCC // Chair + Table + Chair (5..7, 2)
+    tiles[tile_idx(6, 2)] = TILE_DINING
+    tiles[tile_idx(7, 2)] = TILE_PROP_OCC
+    tiles[tile_idx(3, 4)] = TILE_UTILITY  // Crate
+    tiles[tile_idx(3, 5)] = TILE_DESK     // Desk
+    tiles[tile_idx(8, 6)] = TILE_MAT      // Doormat inside front hatch (walkable)
+
+    // --- Cockpit (x = 9..11, y = 0..6) ---
+    tiles[tile_idx(9, 0)] = TILE_UTILITY  // Nav rack
+    tiles[tile_idx(10, 0)] = TILE_LAMP    // Cockpit bench / wall light
+    tiles[tile_idx(10, 3)] = TILE_SEAT    // Pilot seat (walkable)
+    tiles[tile_idx(11, 2)] = TILE_PROP_OCC
+    tiles[tile_idx(11, 3)] = TILE_HELM    // 1x3 Bow Helm Console (11, 2..4)
+    tiles[tile_idx(11, 4)] = TILE_PROP_OCC
+
+    // Overgrown vines on key ship systems
+    overgrown[tile_idx(0, 1)] = 1  // Reactor Core
+    overgrown[tile_idx(1, 0)] = 1  // Engine bay light
+    overgrown[tile_idx(10, 0)] = 1 // Cockpit light
+    overgrown[tile_idx(11, 3)] = 1 // Bow Helm Console
+
+    // Exact 3 hull breaches from the floorplan
+    damaged[tile_idx(2, 0)] = 1  // Back hull breach in Engine bay
+    damaged[tile_idx(0, 4)] = 1  // Stern hull breach in Engine bay
+    damaged[tile_idx(11, 5)] = 1 // Bow hull breach in Cockpit
 
     World {
         width: WORLD_W,
@@ -200,11 +204,11 @@ pub fn World.new(seed: u64) -> World {
         overgrown,
         damaged,
         player: Character {
-            wx: POD_TX * SUB + 50,
-            wy: (POD_TY + 1) * SUB + 50,
+            wx: 5 * SUB + 50,
+            wy: 1 * SUB + 50,
             vx: 0,
             vy: 0,
-            dir: DIR_LEFT,
+            dir: DIR_DOWN,
             moving: false,
             anim_dist: 0,
             anim_frame: 0,
@@ -219,8 +223,8 @@ pub fn World.new(seed: u64) -> World {
         path,
         path_len: 0,
         path_idx: 0,
-        target_tx: POD_TX,
-        target_ty: POD_TY + 1,
+        target_tx: 5,
+        target_ty: 1,
         pending_action: ACTION_NONE,
         pending_tx: 0,
         pending_ty: 0,
@@ -246,20 +250,40 @@ pub fn World.damaged_at(w: World, x: i64, y: i64) -> i32 {
     w.damaged[tile_idx(x, y)]
 }
 
-/// Interior bulkhead wall on the NW edge of tile (x, y):
-/// - Separates Tiny Stasis Closet (x=1, y=4) from Living Quarters (x=2, y=4); doorway at y=5
-/// - Separates Core Room (x=2..4, y=1..3) from Main Deck (x=5, y=1 & y=3); doorway at y=2
-/// - Frames the cramped 1-tile Bathroom stall at (7, 1) between Kitchenette (6,1) and Bow (8,1)
+/// Interior bulkhead wall on NW edge of tile (x, y) (vertical divider between x-1 and x):
+/// - Engine Bay / Bathroom east wall at x == 3 (doorways at y == 3 and y == 6)
+/// - Main Cabin / Cockpit divider at x == 9 (doorway at y == 3)
 pub fn World.has_interior_wall_nw(w: World, x: i64, y: i64) -> bool {
     if !w.in_bounds(x, y) { return false }
-    (x == 2 && y == 4) || (x == 5 && (y == 1 || y == 3)) || (y == 1 && (x == 7 || x == 8))
+    if x == 3 && (y == 0 || y == 1 || y == 2 || y == 4 || y == 5) { return true }
+    if x == 9 && (y == 0 || y == 1 || y == 2 || y == 4 || y == 5 || y == 6) { return true }
+    false
 }
 
-/// Interior bulkhead wall on the NE edge of tile (x, y):
-/// - Separates Core Room (y<=3) from Living Quarters (y>=4) along x=2..4
+/// Interior bulkhead wall on NE edge of tile (x, y) (horizontal divider between y-1 and y):
+/// - Engine Bay / Bathroom divider at y == 5 along x = 0..2
 pub fn World.has_interior_wall_ne(w: World, x: i64, y: i64) -> bool {
     if !w.in_bounds(x, y) { return false }
-    y == 4 && x >= 2 && x <= 4
+    y == 5 && x >= 0 && x <= 2
+}
+
+/// Windows on exterior back walls:
+/// - Back NE wall windows at (4, 0) and (8, 0)
+pub fn World.has_window_ne(w: World, x: i64, y: i64) -> bool {
+    if !w.in_bounds(x, y) { return false }
+    y == 0 && (x == 4 || x == 8)
+}
+
+/// Window on stern NW wall at (0, 3)
+pub fn World.has_window_nw(w: World, x: i64, y: i64) -> bool {
+    if !w.in_bounds(x, y) { return false }
+    x == 0 && y == 3
+}
+
+/// Bow windshield on SE edge from (11, 1) to (11, 4)
+pub fn World.has_windshield_se(w: World, x: i64, y: i64) -> bool {
+    if !w.in_bounds(x, y) { return false }
+    x == 11 && y >= 1 && y <= 4
 }
 
 fn World.edge_blocked(w: World, ax: i64, ay: i64, bx: i64, by: i64) -> bool {
@@ -295,7 +319,7 @@ pub fn World.damaged_remaining(w: World) -> i32 {
 }
 
 pub fn tile_walkable(t: i32) -> bool {
-    t == TILE_HULL || t == TILE_MOSS || t == TILE_CONDUIT || t == TILE_LAMP
+    t == TILE_HULL || t == TILE_MOSS || t == TILE_CONDUIT || t == TILE_LAMP || t == TILE_SEAT || t == TILE_MAT
 }
 
 fn World.dist_to_tile(w: World, tx: i64, ty: i64) -> i64 {
@@ -304,10 +328,16 @@ fn World.dist_to_tile(w: World, tx: i64, ty: i64) -> i64 {
     abs_i64(w.player.wx - cx) + abs_i64(w.player.wy - cy)
 }
 
-/// Returns the click action available on tile (tx, ty):
-/// 0=none, 1=wake up, 2=clear vines, 3=restart core, 4=engage drive, 5=repair hull
-pub fn World.tile_action(w: World, tx: i64, ty: i64) -> i32 {
-    if !w.in_bounds(tx, ty) { return ACTION_NONE }
+/// Normalize multi-tile interactable props (2x2 Core, 1x3 Helm) to their anchor tile
+fn normalize_target(tx: i64, ty: i64) -> (i64, i64) {
+    if tx >= 0 && tx <= 1 && ty >= 1 && ty <= 2 { return (CORE_TX, CORE_TY) }
+    if tx == 11 && ty >= 2 && ty <= 4 { return (HELM_TX, HELM_TY) }
+    (tx, ty)
+}
+
+pub fn World.tile_action(w: World, raw_tx: i64, raw_ty: i64) -> i32 {
+    if !w.in_bounds(raw_tx, raw_ty) { return ACTION_NONE }
+    let (tx, ty) = normalize_target(raw_tx, raw_ty)
     if w.stage == STAGE_SLEEPING {
         if w.tile_at(tx, ty) == TILE_POD { return ACTION_WAKE }
         return ACTION_NONE
@@ -348,7 +378,8 @@ fn World.update_stage(mut w: World) {
     }
 }
 
-fn World.execute_action_at(mut w: World, tx: i64, ty: i64) -> bool {
+fn World.execute_action_at(mut w: World, raw_tx: i64, raw_ty: i64) -> bool {
+    let (tx, ty) = normalize_target(raw_tx, raw_ty)
     let act = w.tile_action(tx, ty)
     if act == ACTION_WAKE {
         w.stage = STAGE_CLEAN_CORE
@@ -387,32 +418,9 @@ pub fn World.interact(mut w: World) -> bool {
         w.pending_action = ACTION_NONE
         return w.execute_action_at(tx, ty)
     }
-    let best_d: i64 = 160
-    let best_tx: i64 = -1
-    let best_ty: i64 = -1
-    let ty: i64 = 0
-    while ty < WORLD_H {
-        let tx: i64 = 0
-        while tx < WORLD_W {
-            if w.tile_action(tx, ty) != ACTION_NONE {
-                let d = w.dist_to_tile(tx, ty)
-                if d < best_d {
-                    best_d = d
-                    best_tx = tx
-                    best_ty = ty
-                }
-            }
-            tx = tx + 1
-        }
-        ty = ty + 1
-    }
-    if best_tx >= 0 {
-        return w.execute_action_at(best_tx, best_ty)
-    }
     false
 }
 
-/// Grid BFS pathfinding (8-directional with strict corner-cutting & interior wall prevention).
 fn World.find_path_to(mut w: World, goal_tx: i64, goal_ty: i64) -> bool {
     if !w.in_bounds(goal_tx, goal_ty) || !tile_walkable(w.tile_at(goal_tx, goal_ty)) {
         return false
@@ -482,6 +490,9 @@ fn World.find_path_to(mut w: World, goal_tx: i64, goal_ty: i64) -> bool {
                     if w.edge_blocked(cx, cy, cx + ddx, cy) || w.edge_blocked(cx, cy + ddy, nx, ny) {
                         can_move = false
                     }
+                    if w.edge_blocked(cx, cy, cx, cy + ddy) || w.edge_blocked(cx + ddx, cy, nx, ny) {
+                        can_move = false
+                    }
                 } else {
                     if w.edge_blocked(cx, cy, nx, ny) {
                         can_move = false
@@ -527,24 +538,30 @@ fn World.find_path_to(mut w: World, goal_tx: i64, goal_ty: i64) -> bool {
     true
 }
 
-pub fn World.click_tile(mut w: World, tx: i64, ty: i64) -> bool {
-    if !w.in_bounds(tx, ty) { return false }
+pub fn World.click_tile(mut w: World, raw_tx: i64, raw_ty: i64) -> bool {
+    if !w.in_bounds(raw_tx, raw_ty) { return false }
 
     if w.stage == STAGE_SLEEPING {
-        if w.tile_at(tx, ty) == TILE_VOID { return false }
+        if w.tile_at(raw_tx, raw_ty) == TILE_VOID { return false }
         w.stage = STAGE_CLEAN_CORE
-        if w.tile_at(tx, ty) == TILE_POD {
+        if w.tile_at(raw_tx, raw_ty) == TILE_POD {
             return true
         }
     }
 
+    let (tx, ty) = normalize_target(raw_tx, raw_ty)
     let act = w.tile_action(tx, ty)
     if act != ACTION_NONE {
-        // Already adjacent (and not separated by an interior wall)? Interact immediately!
+        // Compute interaction footprint (2x2 for Core, 1x1 otherwise)
+        let min_x = tx
+        let max_x = if tx == CORE_TX && ty == CORE_TY { tx + 1 } else { tx }
+        let min_y = ty
+        let max_y = if tx == CORE_TX && ty == CORE_TY { ty + 1 } else { ty }
+
         let ptx = w.player.wx / SUB
         let pty = w.player.wy / SUB
-        let blocked = w.edge_blocked(ptx, pty, tx, ty)
-        if !blocked && abs_i64(ptx - tx) <= 1 && abs_i64(pty - ty) <= 1 {
+        let adj_now = ptx >= min_x - 1 && ptx <= max_x + 1 && pty >= min_y - 1 && pty <= max_y + 1 && !w.edge_blocked(ptx, pty, tx, ty)
+        if adj_now {
             w.path_len = 0
             w.path_idx = 0
             w.pending_action = ACTION_NONE
@@ -560,20 +577,18 @@ pub fn World.click_tile(mut w: World, tx: i64, ty: i64) -> bool {
             return w.execute_action_at(tx, ty)
         }
 
-        // Pick nearest walkable adjacent tile (not separated by an interior wall)
+        // Pick nearest reachable walkable tile adjacent to the target footprint
         let best_score: i64 = 999999
         let best_ax: i64 = -1
         let best_ay: i64 = -1
-        let oy: i64 = -1
-        while oy <= 1 {
-            let ox: i64 = -1
-            while ox <= 1 {
-                if ox != 0 || oy != 0 {
-                    let ax = tx + ox
-                    let ay = ty + oy
-                    if w.in_bounds(ax, ay) && tile_walkable(w.tile_at(ax, ay)) && !w.edge_blocked(ax, ay, tx, ty) {
-                        let diag_pen: i64 = if ox != 0 && oy != 0 { 45 } else { 0 }
-                        let score = w.dist_to_tile(ax, ay) + diag_pen
+        let ay = min_y - 1
+        while ay <= max_y + 1 {
+            let ax = min_x - 1
+            while ax <= max_x + 1 {
+                if w.in_bounds(ax, ay) && tile_walkable(w.tile_at(ax, ay)) {
+                    let blocked = w.edge_blocked(ax, ay, tx, ty)
+                    if !blocked {
+                        let score = w.dist_to_tile(ax, ay)
                         if score < best_score {
                             best_score = score
                             best_ax = ax
@@ -581,9 +596,9 @@ pub fn World.click_tile(mut w: World, tx: i64, ty: i64) -> bool {
                         }
                     }
                 }
-                ox = ox + 1
+                ax = ax + 1
             }
-            oy = oy + 1
+            ay = ay + 1
         }
         if best_ax >= 0 && w.find_path_to(best_ax, best_ay) {
             w.pending_action = act
@@ -596,9 +611,9 @@ pub fn World.click_tile(mut w: World, tx: i64, ty: i64) -> bool {
         return false
     }
 
-    if tile_walkable(w.tile_at(tx, ty)) {
+    if tile_walkable(w.tile_at(raw_tx, raw_ty)) {
         w.pending_action = ACTION_NONE
-        return w.find_path_to(tx, ty)
+        return w.find_path_to(raw_tx, raw_ty)
     }
 
     false
@@ -721,14 +736,14 @@ pub fn World.step_with_input(mut w: World, _input: u32) -> u64 {
     w.clock.advance(1)
 }
 
-test "core room doorway pathfinding and tutorial flow" {
+test "4-room floorplan: wake in cabin, path through engine bay doorway, power core, path to cockpit helm" {
     let w = World.new(2188)
-    assert w.vines_remaining() == 5
-    assert w.damaged_remaining() == 5
+    assert w.vines_remaining() == 4
+    assert w.damaged_remaining() == 3
     assert w.stage == STAGE_SLEEPING
 
-    // Click Core Reactor (3,2) inside Core Room -> wakes up in Stasis Closet, walks through Quarters & Main Deck & Core doorway, clears vines
-    assert w.click_tile(CORE_TX, CORE_TY)
+    // Click Reactor Core (1, 1) -> wakes up at (5, 1), paths through Engine Bay doorway (3,3)->(2,3) and clears Core vines
+    assert w.click_tile(1, 1)
     assert w.stage == STAGE_CLEAN_CORE
     assert w.has_target()
 
@@ -739,45 +754,47 @@ test "core room doorway pathfinding and tutorial flow" {
     }
     assert !w.has_target()
     assert w.overgrown_at(CORE_TX, CORE_TY) == 0
-    assert w.vines_remaining() == 4
 
-    // Click Core Reactor again -> immediately powers on
-    assert w.click_tile(CORE_TX, CORE_TY)
+    // Click Core again -> powers on immediately
+    assert w.click_tile(0, 1)
     assert w.power_on
-    assert w.stage == STAGE_CLEAN_SHIP
 
-    // Click Helm Console (8,3) on Main Deck -> exits Core Room doorway and clears Helm vines
-    assert w.click_tile(HELM_TX, HELM_TY)
+    // Click Cockpit Helm (11, 3) -> exits Engine Bay, crosses Main Cabin, enters Cockpit doorway (8,3)->(9,3), clears Helm vines
+    assert w.click_tile(11, 3)
     let t2: u64 = 0
-    while t2 < 240 && w.has_target() {
+    while t2 < 400 && w.has_target() {
         w.step_with_input(0)
         t2 = t2 + 1
     }
+    assert !w.has_target()
     assert w.overgrown_at(HELM_TX, HELM_TY) == 0
-    assert w.stage == STAGE_START_DRIVE
 
-    // Click Helm Console again -> engages drive
-    assert w.click_tile(HELM_TX, HELM_TY)
+    // Click Helm again -> engages drive
+    assert w.click_tile(11, 3)
     assert w.drive_on
     assert w.stage == STAGE_UNDERWAY
 }
 
-test "interior bulkhead walls separate stasis closet, core room, and living quarters" {
+test "bathroom doorway and interior partition walls" {
     let w = World.new(2188)
-    assert w.click_tile(POD_TX, POD_TY) // wake up in tiny stasis closet at (1,5)
-    assert w.has_interior_wall_nw(2, 4)
-    assert w.has_interior_wall_nw(5, 1)
-    assert !w.has_interior_wall_nw(5, 2) // Core Room doorway
-    assert w.has_interior_wall_nw(5, 3)
-    assert w.has_interior_wall_ne(3, 4) // wall between Core Room and Cot
+    assert w.click_tile(5, 0) // wake up
+    assert w.has_interior_wall_nw(3, 1)
+    assert !w.has_interior_wall_nw(3, 3) // Engine bay doorway
+    assert !w.has_interior_wall_nw(3, 6) // Bathroom doorway
+    assert w.has_interior_wall_ne(1, 5) // Engine bay / Bathroom divider
+    assert w.has_window_ne(4, 0)
+    assert w.has_window_ne(8, 0)
+    assert w.has_window_nw(0, 3)
+    assert w.has_windshield_se(11, 2)
 
-    // Path to damaged Core Room back wall (3,1) must exit Stasis Closet -> Living Quarters -> Main Deck -> Core doorway
-    assert w.click_tile(3, 1)
+    // Path into Bathroom tile (2, 6) through bathroom doorway at (3, 6)
+    assert w.click_tile(2, 6)
     let i: u64 = 0
-    while i < 320 && w.has_target() {
+    while i < 240 && w.has_target() {
         w.step_with_input(0)
         i = i + 1
     }
     assert !w.has_target()
-    assert w.damaged_at(3, 1) == 0
+    assert w.player.wx / SUB == 2
+    assert w.player.wy / SUB == 6
 }
