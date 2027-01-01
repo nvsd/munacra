@@ -36,6 +36,27 @@ export function initDevPanel(config, callbacks) {
   document.getElementById("btn-hide-dock").addEventListener("click", toggleDock);
   reopenBtn.addEventListener("click", toggleDock);
 
+  // Drag-to-resize handle on top edge of dev dock
+  const resizer = document.getElementById("dock-resizer");
+  let resizing = false;
+  resizer.addEventListener("mousedown", (e) => {
+    e.preventDefault();
+    resizing = true;
+    resizer.classList.add("dragging");
+  });
+  window.addEventListener("mousemove", (e) => {
+    if (!resizing) return;
+    const maxH = Math.floor(window.innerHeight * 0.75);
+    const nextH = Math.max(120, Math.min(maxH, window.innerHeight - e.clientY));
+    dock.style.height = `${nextH}px`;
+    callbacks.onResize();
+  });
+  window.addEventListener("mouseup", () => {
+    if (!resizing) return;
+    resizing = false;
+    resizer.classList.remove("dragging");
+  });
+
   // Single-active-tab switcher (BWF-style bottom dock, zero stacking)
   const tabBtns = [...document.querySelectorAll("button.tab-btn[data-tab]")];
   const panes = {
