@@ -347,24 +347,27 @@ export function createRenderer(canvas, assets) {
           const cellH = 108;
           const drawW = 74;
           const drawH = 84;
-          const bob = s.moving ? Math.abs(Math.sin(s.tick * 0.28)) * -4 : Math.sin(s.tick * 0.06) * 0.8;
-          const tilt = s.moving ? Math.sin(s.tick * 0.28) * 0.045 : 0;
+          const breath = s.moving ? 0 : Math.sin(s.tick * 0.06) * 0.7;
 
           ctx.fillStyle = "rgba(4, 6, 10, 0.52)";
           ctx.beginPath();
-          ctx.ellipse(pPos.sx, pPos.sy + shakeY - 1, 15, 7, 0, 0, Math.PI * 2);
+          ctx.ellipse(pPos.sx, pPos.sy + shakeY - 1, s.moving ? 18 : 15, 7, 0, 0, Math.PI * 2);
           ctx.fill();
 
-          ctx.save();
-          ctx.translate(pPos.sx, pPos.sy + shakeY + bob);
-          ctx.rotate(tilt);
           ctx.imageSmoothingEnabled = true;
-          ctx.drawImage(
-            assets.playerSheet,
-            s.dir * cellW, 0, cellW, cellH,
-            -drawW / 2, -drawH + 4, drawW, drawH
-          );
-          ctx.restore();
+          if (s.moving) {
+            ctx.drawImage(
+              assets.playerWalk,
+              (s.frame % 4) * cellW, s.dir * cellH, cellW, cellH,
+              pPos.sx - drawW / 2, pPos.sy + shakeY - drawH + 4, drawW, drawH
+            );
+          } else {
+            ctx.drawImage(
+              assets.playerSheet,
+              s.dir * cellW, 0, cellW, cellH,
+              pPos.sx - drawW / 2, pPos.sy + shakeY + breath - drawH + 4, drawW, drawH
+            );
+          }
         },
       });
     }

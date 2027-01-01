@@ -84,6 +84,7 @@ async function boot() {
     vinesImg,
     lampImg,
     playerSheet,
+    playerWalk,
     hull0, hull1, hull2, hull3,
     moss0, moss1, moss2, moss3,
   ] = await Promise.all([
@@ -95,6 +96,7 @@ async function boot() {
     loadImage("/assets/props/vines_overlay.png"),
     loadImage("/assets/props/lamp_post.png"),
     loadImage("/assets/sprites/player_sheet.png"),
+    loadImage("/assets/sprites/player_walk.png"),
     loadImage("/assets/tiles/deck_hull_0.png"),
     loadImage("/assets/tiles/deck_hull_1.png"),
     loadImage("/assets/tiles/deck_hull_2.png"),
@@ -120,6 +122,7 @@ async function boot() {
     vinesImg,
     lampImg,
     playerSheet,
+    playerWalk,
     hullTiles: [hull0, hull1, hull2, hull3],
     mossTiles: [moss0, moss1, moss2, moss3],
   });

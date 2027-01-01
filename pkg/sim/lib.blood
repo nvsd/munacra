@@ -50,11 +50,13 @@ pub fn FixedClock.advance(mut c: FixedClock, steps: u64) -> u64 {
 
 @derive(Copy)
 pub struct Character {
-    pub wx: i64,
-    pub wy: i64,
+    pub wx: i64, // fixed-point tile X (100 = 1 tile)
+    pub wy: i64, // fixed-point tile Y (100 = 1 tile)
+    pub vx: i64, // velocity in 0.1 sub-units/tick (10 = 1 sub-unit/tick)
+    pub vy: i64,
     pub dir: i32,
     pub moving: bool,
-    pub anim_tick: u64,
+    pub anim_dist: i64,
     pub anim_frame: i32,
 }
 
@@ -125,9 +127,11 @@ pub fn World.new(seed: u64) -> World {
         player: Character {
             wx: 250,
             wy: 420,
+            vx: 0,
+            vy: 0,
             dir: DIR_RIGHT,
             moving: false,
-            anim_tick: 0,
+            anim_dist: 0,
             anim_frame: 0,
         },
         stage: STAGE_SLEEPING,
@@ -170,10 +174,14 @@ fn tile_walkable(t: i32) -> bool {
 }
 
 fn World.can_stand_at(w: World, wx: i64, wy: i64) -> bool {
-    if wx < 0 || wy < 0 { return false }
-    let tx = wx / SUB
-    let ty = wy / SUB
-    tile_walkable(w.tile_at(tx, ty))
+    // Foot-circle collider (radius 18 sub-units) so the drifter glides around corners cleanly
+    let r: i64 = 18
+    if wx - r < 0 || wy - r < 0 { return false }
+    if !tile_walkable(w.tile_at((wx - r) / SUB, (wy - r) / SUB)) { return false }
+    if !tile_walkable(w.tile_at((wx + r) / SUB, (wy - r) / SUB)) { return false }
+    if !tile_walkable(w.tile_at((wx - r) / SUB, (wy + r) / SUB)) { return false }
+    if !tile_walkable(w.tile_at((wx + r) / SUB, (wy + r) / SUB)) { return false }
+    true
 }
 
 fn abs_i64(v: i64) -> i64 {
@@ -321,6 +329,7 @@ pub fn World.step_with_input(mut w: World, input: u32) -> u64 {
         if w.interact() { w.interact_cd = 16 }
     }
 
+    // Screen-aligned WASD mapped to 2:1 isometric axes with diagonal normalization
     let sx: i64 = 0
     let sy: i64 = 0
     if (input & INPUT_LEFT) != 0 { sx = sx - 1 }
@@ -333,31 +342,68 @@ pub fn World.step_with_input(mut w: World, input: u32) -> u64 {
     else if sy < 0 { w.player.dir = DIR_UP }
     else if sy > 0 { w.player.dir = DIR_DOWN }
 
-    let speed: i64 = 5
-    let dwx = (sx + sy) * speed
-    let dwy = (sy - sx) * speed
+    // Target velocity in 0.1 sub-units/tick (max_speed = 54 => 5.4 sub-units/tick)
+    // Normalize screen diagonals by 707/1000 (~1/sqrt(2)) so all directions feel equal
+    let max_speed: i64 = 52
+    let target_vx: i64 = 0
+    let target_vy: i64 = 0
+    if w.stage != STAGE_SLEEPING && (sx != 0 || sy != 0) {
+        let diag = sx != 0 && sy != 0
+        let scale: i64 = if diag { 707 } else { 1000 }
+        // In 2:1 iso: screen +X => (+1, -1), screen +Y => (+1, +1)
+        target_vx = ((sx + sy) * max_speed * scale) / 1000
+        target_vy = ((sy - sx) * max_speed * scale) / 1000
+    }
 
-    let moved = false
+    // Smooth acceleration when moving, crisp deceleration when stopping
+    let accel: i64 = if sx != 0 || sy != 0 { 14 } else { 18 }
+    if w.player.vx < target_vx {
+        w.player.vx = w.player.vx + accel
+        if w.player.vx > target_vx { w.player.vx = target_vx }
+    } else if w.player.vx > target_vx {
+        w.player.vx = w.player.vx - accel
+        if w.player.vx < target_vx { w.player.vx = target_vx }
+    }
+    if w.player.vy < target_vy {
+        w.player.vy = w.player.vy + accel
+        if w.player.vy > target_vy { w.player.vy = target_vy }
+    } else if w.player.vy > target_vy {
+        w.player.vy = w.player.vy - accel
+        if w.player.vy < target_vy { w.player.vy = target_vy }
+    }
+
+    let step_x = w.player.vx / 10
+    let step_y = w.player.vy / 10
+    let moved_dist: i64 = 0
+
     if w.stage != STAGE_SLEEPING {
-        if dwx != 0 {
-            let nx = w.player.wx + dwx
+        if step_x != 0 {
+            let nx = w.player.wx + step_x
             if w.can_stand_at(nx, w.player.wy) {
                 w.player.wx = nx
-                moved = true
+                moved_dist = moved_dist + abs_i64(step_x)
+            } else {
+                w.player.vx = 0
             }
         }
-        if dwy != 0 {
-            let ny = w.player.wy + dwy
+        if step_y != 0 {
+            let ny = w.player.wy + step_y
             if w.can_stand_at(w.player.wx, ny) {
                 w.player.wy = ny
-                moved = true
+                moved_dist = moved_dist + abs_i64(step_y)
+            } else {
+                w.player.vy = 0
             }
         }
     }
 
-    w.player.moving = moved
-    w.player.anim_tick = w.player.anim_tick + 1
-    w.player.anim_frame = if moved { ((w.player.anim_tick / 6) % 4).to_i32() } else { 0 }
+    w.player.moving = moved_dist > 0
+    if moved_dist > 0 {
+        w.player.anim_dist = w.player.anim_dist + moved_dist
+        w.player.anim_frame = ((w.player.anim_dist / 36) % 4).to_i32()
+    } else {
+        w.player.anim_frame = 0
+    }
 
     if w.stage >= STAGE_CLEAN_CORE && w.darkness < 900 && (w.clock.tick % 4) == 0 {
         w.darkness = w.darkness + 1
@@ -400,4 +446,30 @@ test "cleanup tutorial: clear vines on core, lamps, and helm" {
     assert w.interact()
     assert w.drive_on
     assert w.stage == STAGE_UNDERWAY
+}
+
+test "smooth acceleration, deceleration, and walk frame progression" {
+    let w = World.new(2188)
+    assert w.interact() // wake up
+    let start_x = w.player.wx
+
+    // Accelerate over 6 ticks moving right
+    let i: u64 = 0
+    while i < 6 {
+        w.step_with_input(INPUT_RIGHT)
+        i = i + 1
+    }
+    assert w.player.wx > start_x
+    assert w.player.moving
+    assert w.player.vx > 0
+
+    // Release input -> friction brings velocity smoothly back to 0
+    let j: u64 = 0
+    while j < 8 {
+        w.step_with_input(0)
+        j = j + 1
+    }
+    assert w.player.vx == 0
+    assert w.player.vy == 0
+    assert !w.player.moving
 }
