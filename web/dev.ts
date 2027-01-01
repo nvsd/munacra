@@ -1,4 +1,4 @@
-import { watch } from "fs";
+import { readdirSync, statSync, watch } from "fs";
 import { join, resolve } from "path";
 
 const WEB_DIR = import.meta.dir;
@@ -36,11 +36,36 @@ function scheduleReload() {
 watch(WEB_DIR, { recursive: true }, scheduleReload);
 watch(ASSETS_DIR, { recursive: true }, scheduleReload);
 
+function listAssets(dir: string, prefix = ""): Array<{ path: string; category: string; name: string; bytes: number }> {
+  const out: Array<{ path: string; category: string; name: string; bytes: number }> = [];
+  for (const entry of readdirSync(dir)) {
+    if (entry.startsWith(".")) continue;
+    const full = join(dir, entry);
+    const st = statSync(full);
+    if (st.isDirectory()) {
+      out.push(...listAssets(full, prefix ? `${prefix}/${entry}` : entry));
+    } else if (/\.(png|jpg|jpeg|webp)$/i.test(entry)) {
+      out.push({
+        path: `/assets/${prefix ? `${prefix}/` : ""}${entry}`,
+        category: prefix || "root",
+        name: entry,
+        bytes: st.size,
+      });
+    }
+  }
+  return out.sort((a, b) => a.path.localeCompare(b.path));
+}
+
 const server = Bun.serve({
   port: PORT,
   idleTimeout: 0,
   fetch(req) {
     const url = new URL(req.url);
+    if (url.pathname === "/__assets") {
+      return Response.json(listAssets(ASSETS_DIR), {
+        headers: { "Cache-Control": "no-store" },
+      });
+    }
     if (url.pathname === "/__reload") {
       let controllerRef: ReadableStreamDefaultController<Uint8Array> | null = null;
       const stream = new ReadableStream<Uint8Array>({

@@ -64,6 +64,93 @@ export function initDevPanel(config, callbacks) {
     });
   }
 
+  // Asset Explorer (lazy-loaded on first open, refreshable anytime)
+  const assetsBtn = document.getElementById("btn-toggle-assets");
+  const assetsGrp = document.getElementById("grp-assets");
+  const assetTabs = document.getElementById("asset-tabs");
+  const assetGrid = document.getElementById("asset-grid");
+  const previewBox = document.getElementById("asset-preview-box");
+  const previewImg = document.getElementById("asset-preview-img");
+  const previewInfo = document.getElementById("asset-preview-info");
+  const copyAssetBtn = document.getElementById("btn-copy-asset");
+
+  let allAssets = [];
+  let activeCategory = "all";
+  let selectedAsset = null;
+
+  function formatBytes(b) {
+    return b >= 1024 ? `${(b / 1024).toFixed(1)} KB` : `${b} B`;
+  }
+
+  function selectAsset(item, cardEl) {
+    selectedAsset = item;
+    for (const c of assetGrid.querySelectorAll(".asset-card")) c.classList.remove("selected");
+    if (cardEl) cardEl.classList.add("selected");
+    previewImg.src = item.path;
+    previewImg.onload = () => {
+      previewInfo.textContent = `${item.path} · ${previewImg.naturalWidth}×${previewImg.naturalHeight} · ${formatBytes(item.bytes)}`;
+    };
+    previewInfo.textContent = `${item.path} · ${formatBytes(item.bytes)}`;
+  }
+
+  function renderAssets() {
+    const cats = ["all", ...new Set(allAssets.map((a) => a.category))];
+    assetTabs.innerHTML = "";
+    for (const cat of cats) {
+      const b = document.createElement("button");
+      b.className = `d-btn ${cat === activeCategory ? "active" : ""}`;
+      b.textContent = cat;
+      b.addEventListener("click", () => {
+        activeCategory = cat;
+        renderAssets();
+      });
+      assetTabs.appendChild(b);
+    }
+
+    const filtered = activeCategory === "all" ? allAssets : allAssets.filter((a) => a.category === activeCategory);
+    assetGrid.innerHTML = "";
+    filtered.forEach((item, idx) => {
+      const card = document.createElement("div");
+      card.className = `asset-card ${selectedAsset?.path === item.path ? "selected" : ""}`;
+      card.innerHTML = `
+        <div class="asset-thumb"><img src="${item.path}" alt="${item.name}" loading="lazy" /></div>
+        <div class="asset-name" title="${item.path}">${item.name}</div>
+        <div class="asset-meta">${item.category} · ${formatBytes(item.bytes)}</div>
+      `;
+      card.addEventListener("click", () => selectAsset(item, card));
+      assetGrid.appendChild(card);
+      if (!selectedAsset && idx === 0) selectAsset(item, card);
+    });
+  }
+
+  async function loadAssets() {
+    try {
+      const res = await fetch("/__assets");
+      allAssets = await res.json();
+      renderAssets();
+    } catch (err) {
+      previewInfo.textContent = `Error: ${err.message}`;
+    }
+  }
+
+  assetsBtn.addEventListener("click", () => {
+    const hidden = assetsGrp.classList.toggle("hidden");
+    assetsBtn.classList.toggle("active", !hidden);
+    if (!hidden && allAssets.length === 0) loadAssets();
+    callbacks.onResize();
+  });
+
+  document.getElementById("btn-asset-refresh").addEventListener("click", loadAssets);
+  document.getElementById("btn-asset-bg").addEventListener("click", () => {
+    previewBox.classList.toggle("solid");
+  });
+  copyAssetBtn.addEventListener("click", () => {
+    if (!selectedAsset) return;
+    navigator.clipboard?.writeText(selectedAsset.path);
+    copyAssetBtn.textContent = "Copied";
+    setTimeout(() => { copyAssetBtn.textContent = "Copy Path"; }, 900);
+  });
+
   const rangeBindings = [
     ["ctl-darkness", "val-darkness", "darkness", (v) => `${v}%`],
     ["ctl-core-rad", "val-core-rad", "coreRadius", (v) => `${v}`],
