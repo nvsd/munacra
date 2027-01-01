@@ -1,0 +1,29 @@
+{
+  "name": "ramp",
+  "style": "style.json",
+  "model": "ramp.sculta",
+  "footprint": [
+    2,
+    1
+  ],
+  "height": 0.3,
+  "states": {
+    "broken": {
+      "wear": 0.06
+    },
+    "fixed": {
+      "wear": -0.2
+    }
+  },
+  "looks": {
+    "aged": {
+      "seed": 7,
+      "wear": {
+        "deck": 0.5,
+        "iron": 0.48
+      }
+    }
+  },
+  "depth": 0.6,
+  "bleed": 0.05
+}

@@ -1,0 +1,104 @@
+{
+ "name": "pod",
+ "footprint": [
+  1,
+  1
+ ],
+ "tile": [
+  64,
+  32
+ ],
+ "anchor": "pixel offset from top left to the ground centre of the footprint",
+ "sprites": [
+  {
+   "file": "pod_aged_broken_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "broken",
+   "view": 0,
+   "size": [
+    59,
+    85
+   ],
+   "anchor": [
+    36,
+    73
+   ]
+  },
+  {
+   "file": "pod_aged_clean_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "clean",
+   "view": 0,
+   "size": [
+    59,
+    85
+   ],
+   "anchor": [
+    36,
+    73
+   ]
+  },
+  {
+   "file": "pod_aged_fixed_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "fixed",
+   "view": 0,
+   "size": [
+    59,
+    85
+   ],
+   "anchor": [
+    36,
+    73
+   ]
+  },
+  {
+   "file": "pod_glow_fixed_v0.png",
+   "kind": "glow",
+   "name": "on",
+   "state": "fixed",
+   "view": 0,
+   "size": [
+    59,
+    85
+   ],
+   "anchor": [
+    36,
+    73
+   ]
+  },
+  {
+   "file": "pod_aged_sealed_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "sealed",
+   "view": 0,
+   "size": [
+    59,
+    85
+   ],
+   "anchor": [
+    36,
+    73
+   ]
+  },
+  {
+   "file": "pod_glow_sealed_v0.png",
+   "kind": "glow",
+   "name": "on",
+   "state": "sealed",
+   "view": 0,
+   "size": [
+    59,
+    85
+   ],
+   "anchor": [
+    36,
+    73
+   ]
+  }
+ ]
+}

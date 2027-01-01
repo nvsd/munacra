@@ -1,0 +1,23 @@
+# +X runs down-left on screen, +Y down-right, Z up. 1 unit = 1 tile.
+top = box(0.78,1.0,0.045,at=(0.5,1.5,0.52)) | mat("steel")
+apron = box(0.7,0.92,0.06,at=(0.5,1.5,0.475)) | mat("iron")
+legs = union([box(0.05,0.05,0.5,at=(x,y,0.25)) for (x,y) in [(0.16,1.05),(0.84,1.05),(0.16,1.95)]]) | mat("iron")
+leg4 = box(0.05,0.05,0.5,at=(0.84,1.95,0.25)) | mat("iron") # when: fixed
+prop = union([cyl(0.07,0.12,at=(0.82,1.93,z)) for z in [0.06,0.18,0.3,0.42]]) | mat("brass") # when: broken, searched, clean
+stretch = union([box(0.68,0.03,0.03,at=(0.5,y,0.14)) for y in [1.05,1.95]]) | mat("iron")
+seatA = box(0.38,0.38,0.05,at=(0.5,0.62,0.31)) | bevel(top_rim,0.02) | mat("rubber")
+tear = box(0.12,0.1,0.012,at=(0.58,0.7,0.34)) | mat("cloth") # when: broken, searched, clean
+legsA = union([box(0.03,0.03,0.3,at=(x,y,0.15)) for x in [0.34,0.66] for y in [0.46,0.78]]) | mat("steel")
+backA = union([box(0.03,0.03,0.42,at=(x,0.45,0.52)) for x in [0.34,0.66]] + [box(0.35,0.03,0.03,at=(0.5,0.45,0.73))]) | mat("steel")
+restA = box(0.28,0.03,0.2,at=(0.5,0.46,0.6)) | mat("teal")
+seatB = box(0.38,0.38,0.05,at=(0.5,2.42,0.31)) | bevel(top_rim,0.02) | mat("rubber") # when: clean, fixed
+legsB = union([box(0.03,0.03,0.3,at=(x,y,0.15)) for x in [0.34,0.66] for y in [2.26,2.58]]) | mat("steel") # when: clean, fixed
+backB = union([box(0.03,0.03,0.42,at=(x,2.59,0.52)) for x in [0.34,0.66]] + [box(0.35,0.03,0.03,at=(0.5,2.59,0.73))]) | mat("steel") # when: clean, fixed
+restB = box(0.28,0.03,0.2,at=(0.5,2.58,0.6)) | mat("teal") # when: clean, fixed
+fallseat = box(0.38,0.05,0.38,at=(0.55,2.42,0.19)) | mat("rubber") # when: broken, searched
+falllegs = union([box(0.03,0.3,0.03,at=(x,2.58,z)) for x in [0.39,0.71] for z in [0.03,0.35]]) | mat("steel") # when: broken, searched
+fallback = union([box(0.03,0.42,0.03,at=(x,2.2,0.03)) for x in [0.39,0.71]] + [box(0.35,0.03,0.03,at=(0.55,2.0,0.03))]) | mat("steel") # when: broken, searched
+mug = cyl(0.045,0.1,at=(0.36,1.3,0.595)) | mat("china") # when: broken, fixed
+tin = cyl(0.055,0.07,at=(0.3,1.56,0.58)) | mat("brass") # when: broken
+spanner = box(0.05,0.2,0.02) | rot(0,0,24) | move(0.66,1.55,0.555) | mat("china") # when: broken
+plate = cyl(0.11,0.02,at=(0.56,1.62,0.555)) | mat("china") # when: fixed

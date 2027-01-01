@@ -1,0 +1,44 @@
+{
+ "name": "ramp",
+ "footprint": [
+  2,
+  1
+ ],
+ "tile": [
+  64,
+  32
+ ],
+ "anchor": "pixel offset from top left to the ground centre of the footprint",
+ "sprites": [
+  {
+   "file": "ramp_aged_broken_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "broken",
+   "view": 0,
+   "size": [
+    82,
+    65
+   ],
+   "anchor": [
+    36,
+    25
+   ]
+  },
+  {
+   "file": "ramp_aged_fixed_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "fixed",
+   "view": 0,
+   "size": [
+    82,
+    65
+   ],
+   "anchor": [
+    36,
+    25
+   ]
+  }
+ ]
+}

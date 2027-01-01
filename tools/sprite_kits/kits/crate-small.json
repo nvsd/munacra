@@ -1,0 +1,42 @@
+{
+  "name": "crate-small",
+  "style": "style.json",
+  "model": "crate-small.sculta",
+  "footprint": [
+    1,
+    1
+  ],
+  "height": 0.75,
+  "states": {
+    "broken": {
+      "wear": 0.06
+    },
+    "shut": {},
+    "open": {},
+    "empty": {}
+  },
+  "looks": {
+    "aged": {
+      "seed": 3,
+      "wear": {
+        "olive": 0.43,
+        "iron": 0.4
+      }
+    },
+    "clean": {
+      "seed": 3,
+      "wear": {
+        "olive": 0.2,
+        "iron": 0.15
+      }
+    }
+  },
+  "views": [
+    0,
+    3
+  ],
+  "offset": [
+    0.25,
+    0.33
+  ]
+}

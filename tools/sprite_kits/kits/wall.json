@@ -1,0 +1,56 @@
+{
+  "name": "wall",
+  "style": "style.json",
+  "model": "wall.sculta",
+  "footprint": [
+    1,
+    1
+  ],
+  "height": 1.25,
+  "states": {
+    "plain": {},
+    "ribbed": {},
+    "breach": {
+      "wear": 0.07,
+      "moss": 0.3
+    },
+    "patched": {
+      "wear": -0.1
+    },
+    "window": {
+      "grime": 0.45
+    },
+    "low": {}
+  },
+  "looks": {
+    "aged": {
+      "seed": 12,
+      "wear": {
+        "steel": 0.4,
+        "iron": 0.36
+      }
+    },
+    "worn": {
+      "seed": 47,
+      "wear": {
+        "steel": 0.47,
+        "iron": 0.4
+      }
+    },
+    "clean": {
+      "seed": 12,
+      "wear": {
+        "steel": 0.3,
+        "iron": 0.26
+      }
+    }
+  },
+  "views": [
+    0,
+    3
+  ],
+  "bleed": 0.1,
+  "stains": [
+    "glass"
+  ]
+}

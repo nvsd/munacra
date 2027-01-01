@@ -1,0 +1,42 @@
+{
+  "name": "desk",
+  "style": "style.json",
+  "model": "desk.sculta",
+  "footprint": [
+    1,
+    1
+  ],
+  "height": 1.05,
+  "states": {
+    "broken": {
+      "grime": 0.52
+    },
+    "clean": {
+      "wear": -0.2,
+      "grime": 0.25
+    },
+    "fixed": {
+      "wear": -0.24,
+      "grime": 0
+    },
+    "searched": {
+      "grime": 0.52
+    }
+  },
+  "looks": {
+    "aged": {
+      "seed": 7,
+      "wear": {
+        "steel": 0.46,
+        "iron": 0.42
+      }
+    }
+  },
+  "glow": [
+    "screen"
+  ],
+  "stains": [
+    "wood",
+    "china"
+  ]
+}

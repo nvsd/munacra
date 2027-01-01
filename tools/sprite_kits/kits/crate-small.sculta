@@ -1,0 +1,14 @@
+# +X runs down-left on screen, +Y down-right, Z up. 1 unit = 1 tile.
+body = box(0.5,0.34,0.19,at=(0.25,0.17,0.095)) | cut(box(0.42,0.26,0.19,at=(0.25,0.17,0.14500000000000002))) | mat("olive")
+floor = box(0.42,0.26,0.01,at=(0.25,0.17,0.06)) | mat("dark")
+inner = union([box(0.01,0.26,0.13,at=(0.046,0.17,0.125)), box(0.42,0.01,0.13,at=(0.25,0.046,0.125))]) | mat("dark") # when: open, empty
+ribs = union([box(0.06,0.37,0.17,at=(x,0.17,0.095)) | cut(box(1,0.30000000000000004,1,at=(x,0.17,0.095))) for x in [0.110,0.390]]) | mat("olive")
+seam = box(0.48,0.32,0.03,at=(0.25,0.17,0.19)) | mat("dark") # when: shut, broken
+lid = box(0.53,0.37,0.08,at=(0.25,0.17,0.24000000000000002)) | bevel(top_rim,0.025) | mat("olive") # when: shut
+lidribs = union([box(0.330,0.045,0.03,at=(0.25,y,0.29000000000000004)) for y in [0.092,0.170,0.248]]) | mat("olive") # when: shut
+bent = box(0.53,0.37,0.08) | rot(9,6,7) | move(0.25,0.17,0.29000000000000004) | mat("olive") # when: broken
+raised = box(0.53,0.08,0.36000000000000004,at=(0.25,-0.01,0.36)) | mat("olive") # when: open, empty
+latch = union([box(0.07,0.04,0.13,at=(x,0.36000000000000004,0.18)) for x in [0.140,0.360]]) | mat("iron") # when: shut
+handle = box(0.04,0.136,0.03,at=(0.52,0.17,0.114)) | mat("iron")
+loot = union([box(0.150,0.136,0.12,at=(0.150,0.153,0.14)), cyl(0.05,0.14,at=(0.360,0.119,0.16))]) | mat("brass") # when: open
+rag = box(0.150,0.116,0.07,at=(0.320,0.224,0.14)) | mat("cloth") # when: open

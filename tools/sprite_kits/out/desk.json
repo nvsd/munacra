@@ -1,0 +1,89 @@
+{
+ "name": "desk",
+ "footprint": [
+  1,
+  1
+ ],
+ "tile": [
+  64,
+  32
+ ],
+ "anchor": "pixel offset from top left to the ground centre of the footprint",
+ "sprites": [
+  {
+   "file": "desk_aged_broken_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "broken",
+   "view": 0,
+   "size": [
+    48,
+    56
+   ],
+   "anchor": [
+    29,
+    46
+   ]
+  },
+  {
+   "file": "desk_aged_clean_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "clean",
+   "view": 0,
+   "size": [
+    48,
+    56
+   ],
+   "anchor": [
+    29,
+    46
+   ]
+  },
+  {
+   "file": "desk_aged_fixed_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "fixed",
+   "view": 0,
+   "size": [
+    48,
+    56
+   ],
+   "anchor": [
+    29,
+    46
+   ]
+  },
+  {
+   "file": "desk_glow_fixed_v0.png",
+   "kind": "glow",
+   "name": "on",
+   "state": "fixed",
+   "view": 0,
+   "size": [
+    48,
+    56
+   ],
+   "anchor": [
+    29,
+    46
+   ]
+  },
+  {
+   "file": "desk_aged_searched_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "searched",
+   "view": 0,
+   "size": [
+    48,
+    56
+   ],
+   "anchor": [
+    29,
+    46
+   ]
+  }
+ ]
+}

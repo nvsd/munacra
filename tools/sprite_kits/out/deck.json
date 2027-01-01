@@ -1,0 +1,374 @@
+{
+ "name": "deck",
+ "footprint": [
+  1,
+  1
+ ],
+ "tile": [
+  64,
+  32
+ ],
+ "anchor": "pixel offset from top left to the ground centre of the footprint",
+ "sprites": [
+  {
+   "file": "deck_aged_plate_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "plate",
+   "view": 0,
+   "size": [
+    64,
+    33
+   ],
+   "anchor": [
+    32,
+    16
+   ]
+  },
+  {
+   "file": "deck_worn_plate_v0.png",
+   "kind": "sprite",
+   "name": "worn",
+   "state": "plate",
+   "view": 0,
+   "size": [
+    64,
+    33
+   ],
+   "anchor": [
+    32,
+    16
+   ]
+  },
+  {
+   "file": "deck_clean_plate_v0.png",
+   "kind": "sprite",
+   "name": "clean",
+   "state": "plate",
+   "view": 0,
+   "size": [
+    64,
+    33
+   ],
+   "anchor": [
+    32,
+    16
+   ]
+  },
+  {
+   "file": "deck_aged_panel_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "panel",
+   "view": 0,
+   "size": [
+    64,
+    33
+   ],
+   "anchor": [
+    32,
+    16
+   ]
+  },
+  {
+   "file": "deck_worn_panel_v0.png",
+   "kind": "sprite",
+   "name": "worn",
+   "state": "panel",
+   "view": 0,
+   "size": [
+    64,
+    33
+   ],
+   "anchor": [
+    32,
+    16
+   ]
+  },
+  {
+   "file": "deck_clean_panel_v0.png",
+   "kind": "sprite",
+   "name": "clean",
+   "state": "panel",
+   "view": 0,
+   "size": [
+    64,
+    33
+   ],
+   "anchor": [
+    32,
+    16
+   ]
+  },
+  {
+   "file": "deck_aged_holed_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "holed",
+   "view": 0,
+   "size": [
+    64,
+    33
+   ],
+   "anchor": [
+    32,
+    16
+   ]
+  },
+  {
+   "file": "deck_worn_holed_v0.png",
+   "kind": "sprite",
+   "name": "worn",
+   "state": "holed",
+   "view": 0,
+   "size": [
+    64,
+    33
+   ],
+   "anchor": [
+    32,
+    16
+   ]
+  },
+  {
+   "file": "deck_clean_holed_v0.png",
+   "kind": "sprite",
+   "name": "clean",
+   "state": "holed",
+   "view": 0,
+   "size": [
+    64,
+    33
+   ],
+   "anchor": [
+    32,
+    16
+   ]
+  },
+  {
+   "file": "deck_aged_patched_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "patched",
+   "view": 0,
+   "size": [
+    64,
+    33
+   ],
+   "anchor": [
+    32,
+    16
+   ]
+  },
+  {
+   "file": "deck_worn_patched_v0.png",
+   "kind": "sprite",
+   "name": "worn",
+   "state": "patched",
+   "view": 0,
+   "size": [
+    64,
+    33
+   ],
+   "anchor": [
+    32,
+    16
+   ]
+  },
+  {
+   "file": "deck_clean_patched_v0.png",
+   "kind": "sprite",
+   "name": "clean",
+   "state": "patched",
+   "view": 0,
+   "size": [
+    64,
+    33
+   ],
+   "anchor": [
+    32,
+    16
+   ]
+  },
+  {
+   "file": "deck_aged_grate_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "grate",
+   "view": 0,
+   "size": [
+    64,
+    33
+   ],
+   "anchor": [
+    32,
+    16
+   ]
+  },
+  {
+   "file": "deck_worn_grate_v0.png",
+   "kind": "sprite",
+   "name": "worn",
+   "state": "grate",
+   "view": 0,
+   "size": [
+    64,
+    33
+   ],
+   "anchor": [
+    32,
+    16
+   ]
+  },
+  {
+   "file": "deck_clean_grate_v0.png",
+   "kind": "sprite",
+   "name": "clean",
+   "state": "grate",
+   "view": 0,
+   "size": [
+    64,
+    33
+   ],
+   "anchor": [
+    32,
+    16
+   ]
+  },
+  {
+   "file": "deck_aged_grate-holed_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "grate-holed",
+   "view": 0,
+   "size": [
+    64,
+    33
+   ],
+   "anchor": [
+    32,
+    16
+   ]
+  },
+  {
+   "file": "deck_worn_grate-holed_v0.png",
+   "kind": "sprite",
+   "name": "worn",
+   "state": "grate-holed",
+   "view": 0,
+   "size": [
+    64,
+    33
+   ],
+   "anchor": [
+    32,
+    16
+   ]
+  },
+  {
+   "file": "deck_clean_grate-holed_v0.png",
+   "kind": "sprite",
+   "name": "clean",
+   "state": "grate-holed",
+   "view": 0,
+   "size": [
+    64,
+    33
+   ],
+   "anchor": [
+    32,
+    16
+   ]
+  },
+  {
+   "file": "deck_aged_mossy_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "mossy",
+   "view": 0,
+   "size": [
+    64,
+    33
+   ],
+   "anchor": [
+    32,
+    16
+   ]
+  },
+  {
+   "file": "deck_worn_mossy_v0.png",
+   "kind": "sprite",
+   "name": "worn",
+   "state": "mossy",
+   "view": 0,
+   "size": [
+    64,
+    33
+   ],
+   "anchor": [
+    32,
+    16
+   ]
+  },
+  {
+   "file": "deck_clean_mossy_v0.png",
+   "kind": "sprite",
+   "name": "clean",
+   "state": "mossy",
+   "view": 0,
+   "size": [
+    64,
+    33
+   ],
+   "anchor": [
+    32,
+    16
+   ]
+  },
+  {
+   "file": "deck_aged_grate-mossy_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "grate-mossy",
+   "view": 0,
+   "size": [
+    64,
+    33
+   ],
+   "anchor": [
+    32,
+    16
+   ]
+  },
+  {
+   "file": "deck_worn_grate-mossy_v0.png",
+   "kind": "sprite",
+   "name": "worn",
+   "state": "grate-mossy",
+   "view": 0,
+   "size": [
+    64,
+    33
+   ],
+   "anchor": [
+    32,
+    16
+   ]
+  },
+  {
+   "file": "deck_clean_grate-mossy_v0.png",
+   "kind": "sprite",
+   "name": "clean",
+   "state": "grate-mossy",
+   "view": 0,
+   "size": [
+    64,
+    33
+   ],
+   "anchor": [
+    32,
+    16
+   ]
+  }
+ ]
+}

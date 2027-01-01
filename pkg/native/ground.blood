@@ -1,0 +1,71 @@
+namespace munacra_native
+
+const GROUND_TILE: f32 = 385.0
+const PUDDLE_CELL_W: f32 = 250.0
+const PUDDLE_CELL_H: f32 = 165.0
+
+fn floor_i(v: f32) -> i64 {
+    let i = v.to_i64()
+    if i.to_f32() > v { i - 1 } else { i }
+}
+
+/// Screen position of the ground's own origin. It is tied to the ship, and slides under it when driving.
+fn ground_origin(w: munacra_sim.World, vw: f32, vh: f32) -> (f32, f32) {
+    let s = w.scroll_x.to_f32()
+    (world_to_screen_x(0.0, 0.0, vw) - s * 2.0, world_to_screen_y(0.0, 0.0, vh) - s)
+}
+
+/// Ruined earth from three textures with matching borders, with puddles scattered separately so
+/// they never line up.
+fn push_ground(
+    mut images: Vec<ui.engine.ImageInst>,
+    w: munacra_sim.World,
+    tex: Textures,
+    vw: f32, vh: f32,
+    night: f32,
+) {
+    let (ox, oy) = ground_origin(w, vw, vh)
+    let (r, g, b) = (night * 0.84, night * 0.96, night * 1.20)
+
+    let row = floor_i(-oy / GROUND_TILE)
+    while oy + row.to_f32() * GROUND_TILE < vh {
+        let col = floor_i(-ox / GROUND_TILE)
+        while ox + col.to_f32() * GROUND_TILE < vw {
+            let pick = hash3(col, row, 31) % 3
+            let t = if pick == 0 { tex.ground0 } else if pick == 1 { tex.ground1 } else { tex.ground2 }
+            push_img(
+                mut images, t,
+                ox + col.to_f32() * GROUND_TILE, oy + row.to_f32() * GROUND_TILE, GROUND_TILE, GROUND_TILE,
+                0.0, 0.0, 1.0, 1.0, r, g, b, 1.0, 0u32,
+            )
+            col = col + 1
+        }
+        row = row + 1
+    }
+
+    let cy = floor_i(-oy / PUDDLE_CELL_H) - 1
+    while oy + cy.to_f32() * PUDDLE_CELL_H < vh {
+        let cx = floor_i(-ox / PUDDLE_CELL_W) - 1
+        while ox + cx.to_f32() * PUDDLE_CELL_W < vw {
+            if hash3(cx, cy, 41) % 100 < 58 {
+                let k = hash3(cx, cy, 42) % 4
+                let (t, pw, ph): (u32, f32, f32) = if k == 0 {
+                    (tex.puddle0, 98.0, 70.0)
+                } else if k == 1 {
+                    (tex.puddle1, 112.0, 53.0)
+                } else if k == 2 {
+                    (tex.puddle2, 103.0, 50.0)
+                } else {
+                    (tex.puddle3, 93.0, 47.0)
+                }
+                let size: f32 = 0.7
+                let u: f32 = if hash3(cx, cy, 44) % 2 == 0 { 0.0 } else { 1.0 }
+                let x = ox + (cx.to_f32() + 0.70 * hash_unit(cx, cy, 45)) * PUDDLE_CELL_W
+                let y = oy + (cy.to_f32() + 0.70 * hash_unit(cx, cy, 46)) * PUDDLE_CELL_H
+                push_img(mut images, t, x, y, pw * size, ph * size, u, 0.0, 1.0 - u, 1.0, r, g, b, 1.0, 0u32)
+            }
+            cx = cx + 1
+        }
+        cy = cy + 1
+    }
+}

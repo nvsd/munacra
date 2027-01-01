@@ -1,12 +1,12 @@
 # Setting
 
 ## Time, place, and vibe
-- Earth, roughly 1,000 years in the future (~3026).
+- Earth, in the year 3088, a little over 1,000 years in the future.
 - **Cyberpunk theme/vibe**, weathered and overgrown.
-- Technology from around the year 2188 (far-future cyberpunk tech compared to 2026) is now old, broken, and overgrown with plants. It looks ancient.
+- Technology from around the year 2188 (far-future cyberpunk tech compared to 2026) is now ancient: about 1,000 years old (900 since 2188), broken, and overgrown with plants.
 
 ## The mobile base ("the ship")
-- An old, crashed vehicle/craft that has been around for hundreds of years.
+- An ancient, crashed vehicle/craft, about 1,000 years old. It is a relic of 2188-era technology.
 - Overgrown with vegetation when the player first wakes up.
 - Functions as a mobile base: the player repairs it, expands it, lives on it, and uses it to travel and explore the world.
 

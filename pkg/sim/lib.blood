@@ -124,6 +124,13 @@ fn isqrt_i64(n: i64) -> i64 {
     x
 }
 
+/// Breaches let weather in, so moss grows on each breached tile and the tiles sharing an edge with it.
+fn beside_breach(x: i64, y: i64) -> bool {
+    abs_i64(x - 2) + abs_i64(y - 0) <= 1
+        || abs_i64(x - 0) + abs_i64(y - 4) <= 1
+        || abs_i64(x - 11) + abs_i64(y - 5) <= 1
+}
+
 pub fn World.new(seed: u64) -> World {
     let tiles = Vec.filled<i32>(GRID_LEN, TILE_VOID)
     let overgrown = Vec.filled<i32>(GRID_LEN, 0)
@@ -137,7 +144,7 @@ pub fn World.new(seed: u64) -> World {
         while x < WORLD_W {
             let skip = x == 11 && (y == 0 || y == 6)
             if !skip {
-                let mossy = ((x * 7 + y * 13) % 4) == 0 || (x <= 2 && y <= 1) || (x == 11 && y == 5)
+                let mossy = beside_breach(x, y)
                 tiles[tile_idx(x, y)] = if mossy { TILE_MOSS } else { TILE_HULL }
             }
             x = x + 1
@@ -773,6 +780,25 @@ test "4-room floorplan: wake in cabin, path through engine bay doorway, power co
     assert w.click_tile(11, 3)
     assert w.drive_on
     assert w.stage == STAGE_UNDERWAY
+}
+
+test "moss grows only beside hull breaches" {
+    let w = World.new(2188)
+    let y: i64 = 0
+    while y < WORLD_H {
+        let x: i64 = 0
+        while x < WORLD_W {
+            if w.tile_at(x, y) == TILE_MOSS {
+                let near = w.damaged_at(x, y) + w.damaged_at(x - 1, y) + w.damaged_at(x + 1, y) + w.damaged_at(x, y - 1) + w.damaged_at(x, y + 1)
+                assert near > 0
+            }
+            x = x + 1
+        }
+        y = y + 1
+    }
+    assert w.tile_at(2, 0) == TILE_MOSS
+    assert w.tile_at(0, 4) == TILE_MOSS
+    assert w.tile_at(11, 5) == TILE_MOSS
 }
 
 test "bathroom doorway and interior partition walls" {

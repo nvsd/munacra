@@ -1,0 +1,40 @@
+{
+  "name": "bathroom",
+  "style": "style.json",
+  "model": "bathroom.sculta",
+  "footprint": [
+    1,
+    2
+  ],
+  "height": 1.15,
+  "states": {
+    "broken": {
+      "grime": 0.52
+    },
+    "clean": {
+      "wear": -0.2,
+      "grime": 0.25
+    },
+    "fixed": {
+      "wear": -0.24,
+      "grime": 0
+    },
+    "searched": {
+      "grime": 0.52
+    }
+  },
+  "looks": {
+    "aged": {
+      "seed": 7,
+      "wear": {
+        "steel": 0.52,
+        "iron": 0.46
+      }
+    }
+  },
+  "stains": [
+    "china",
+    "brass",
+    "glass"
+  ]
+}

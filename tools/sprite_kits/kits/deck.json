@@ -1,0 +1,56 @@
+{
+  "name": "deck",
+  "style": "style.json",
+  "model": "deck.sculta",
+  "footprint": [
+    1,
+    1
+  ],
+  "height": 0.2,
+  "states": {
+    "plate": {},
+    "panel": {},
+    "holed": {
+      "wear": 0.05
+    },
+    "patched": {
+      "wear": -0.08
+    },
+    "grate": {},
+    "grate-holed": {
+      "wear": 0.05
+    },
+    "mossy": {
+      "moss": 0.44
+    },
+    "grate-mossy": {
+      "moss": 0.4
+    }
+  },
+  "looks": {
+    "aged": {
+      "seed": 14,
+      "wear": {
+        "deck": 0.27,
+        "iron": 0.3,
+        "teal": 0.2
+      }
+    },
+    "worn": {
+      "seed": 83,
+      "wear": {
+        "deck": 0.35,
+        "iron": 0.36,
+        "teal": 0.25
+      }
+    },
+    "clean": {
+      "seed": 14,
+      "wear": {
+        "deck": 0.2,
+        "iron": 0.18,
+        "teal": 0.15
+      }
+    }
+  }
+}

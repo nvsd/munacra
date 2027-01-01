@@ -1,0 +1,110 @@
+namespace munacra_native
+
+const SPLASH_TICKS: i64 = 7
+
+/// True when a screen point shows the ship: its floor, or the walls and air above it.
+fn over_ship(w: munacra_sim.World, sx: f32, sy: f32, vw: f32, vh: f32) -> bool {
+    // The reactor stands taller than the walls
+    let core_x = world_to_screen_x(1.0, 2.0, vw)
+    let core_y = world_to_screen_y(1.0, 2.0, vh)
+    if sx > core_x - 74.0 && sx < core_x + 74.0 && sy > core_y - 150.0 && sy < core_y { return true }
+    let h: f32 = -SKIRT_H - 4.0
+    while h < 90.0 {
+        let tx = screen_to_tile_x(sx, sy + h, vw, vh)
+        let ty = screen_to_tile_y(sx, sy + h, vw, vh)
+        if w.tile_at(tx, ty) != munacra_sim.TILE_VOID { return true }
+        h = h + 12.0
+    }
+    false
+}
+
+fn push_streak(mut tris: Vec<ui.engine.TriInst>, x: f32, y: f32, len: f32, slant: f32, alpha: f32, band: u32) {
+    let col = ui.Color.srgb(176u8, 205u8, 224u8, alpha)
+    let clear = ui.Color.srgb(176u8, 205u8, 224u8, 0.0)
+    let flags = (band & 255u32) << 8u32
+    // Tapers to nothing at the tail
+    tris.push(ui.engine.tri_inst(x - 0.7, y, x + 0.7, y, x - slant * len, y - len, col, col, clear, 1.0, ui.engine.NO_CLIP, flags))
+}
+
+fn push_splash(mut quads: Vec<ui.engine.QuadInst>, x: f32, y: f32, age: i64, alpha: f32, band: u32) {
+    let t = age.to_f32() / SPLASH_TICKS.to_f32()
+    let r = 1.5 + 4.0 * t
+    let col = ui.Color.srgb(176u8, 205u8, 224u8, alpha * (1.0 - t))
+    push_quad(mut quads, x - r, y - 0.5, r * 0.7, 1.0, ui.engine.QUAD_RECT, col, 0.0, band)
+    push_quad(mut quads, x + r * 0.3, y - 0.5, r * 0.7, 1.0, ui.engine.QUAD_RECT, col, 0.0, band)
+    push_quad(mut quads, x - 0.5, y - 3.0 * t - 1.0, 1.0, 1.0, ui.engine.QUAD_RECT, col, 0.0, band)
+}
+
+/// Rain over open ground. Each drop picks a fresh landing point, speed and length every fall.
+fn push_rain(
+    mut quads: Vec<ui.engine.QuadInst>,
+    mut tris: Vec<ui.engine.TriInst>,
+    w: munacra_sim.World,
+    vw: f32, vh: f32,
+    band: u32,
+) {
+    let tick = w.clock.tick.to_i64()
+    let count = (vw * vh / 5200.0).to_i64()
+    let i: i64 = 0
+    while i < count {
+        let period = 30 + hash3(i, 0, 11) % 34
+        let t = (tick + hash3(i, 0, 12) % period) % period
+        let fall = (tick + hash3(i, 0, 12) % period) / period
+        let speed = 7.0 + 7.0 * hash_unit(i, fall, 13)
+        let len = 7.0 + 15.0 * hash_unit(i, fall, 14)
+        let alpha = 0.10 + 0.20 * hash_unit(i, fall, 15)
+        let lx = hash_unit(i, fall, 16) * (vw + 80.0) - 40.0
+        let ly = hash_unit(i, fall, 17) * (vh + 80.0)
+        let slant: f32 = 0.10
+        let left = period - SPLASH_TICKS - t
+        if left > 0 {
+            let y = ly - left.to_f32() * speed
+            let x = lx - left.to_f32() * speed * slant
+            if !over_ship(w, x, y, vw, vh) && !over_ship(w, x - slant * len, y - len, vw, vh) {
+                push_streak(mut tris, x, y, len, slant, alpha, band)
+            }
+        } else if !over_ship(w, lx, ly, vw, vh) {
+            push_splash(mut quads, lx, ly, -left, alpha, band)
+        }
+        i = i + 1
+    }
+}
+
+/// Rain that gets in through an open hull breach at (tx, ty). Stops once the breach is repaired.
+fn push_breach_rain(
+    mut quads: Vec<ui.engine.QuadInst>,
+    mut tris: Vec<ui.engine.TriInst>,
+    w: munacra_sim.World,
+    tx: i64, ty: i64,
+    vw: f32, vh: f32,
+    band: u32,
+) {
+    let tick = w.clock.tick.to_i64()
+    let id = 5000 + tx * 97 + ty * 13
+    let i: i64 = 0
+    while i < 9 {
+        let period = 18 + hash3(i, id, 21) % 16
+        let t = (tick + hash3(i, id, 22) % period) % period
+        let fall = (tick + hash3(i, id, 22) % period) / period
+        // Land in the half of the tile nearest the hole
+        let along = 0.12 + 0.76 * hash_unit(i + id, fall, 23)
+        let deep = 0.06 + 0.46 * hash_unit(i + id, fall, 24)
+        let (wx, wy) = if ty == 0 {
+            (tx.to_f32() + along, deep)
+        } else if tx == 0 {
+            (deep, ty.to_f32() + along)
+        } else {
+            (tx.to_f32() + 1.0 - deep, ty.to_f32() + along)
+        }
+        let lx = world_to_screen_x(wx, wy, vw)
+        let ly = world_to_screen_y(wx, wy, vh)
+        let left = period - SPLASH_TICKS - t
+        if left > 0 {
+            let up = left.to_f32() * 8.0
+            if up < 76.0 { push_streak(mut tris, lx, ly - up, 11.0, 0.0, 0.42, band) }
+        } else {
+            push_splash(mut quads, lx, ly, -left, 0.55, band)
+        }
+        i = i + 1
+    }
+}

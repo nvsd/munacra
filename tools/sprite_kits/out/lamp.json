@@ -1,0 +1,194 @@
+{
+ "name": "lamp",
+ "footprint": [
+  1,
+  1
+ ],
+ "tile": [
+  64,
+  32
+ ],
+ "anchor": "pixel offset from top left to the ground centre of the footprint",
+ "sprites": [
+  {
+   "file": "lamp_aged_broken_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "broken",
+   "view": 0,
+   "size": [
+    16,
+    21
+   ],
+   "anchor": [
+    -4,
+    50
+   ]
+  },
+  {
+   "file": "lamp_glow_broken_v0.png",
+   "kind": "glow",
+   "name": "on",
+   "state": "broken",
+   "view": 0,
+   "size": [
+    16,
+    21
+   ],
+   "anchor": [
+    -4,
+    50
+   ]
+  },
+  {
+   "file": "lamp_aged_clean_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "clean",
+   "view": 0,
+   "size": [
+    16,
+    21
+   ],
+   "anchor": [
+    -4,
+    50
+   ]
+  },
+  {
+   "file": "lamp_glow_clean_v0.png",
+   "kind": "glow",
+   "name": "on",
+   "state": "clean",
+   "view": 0,
+   "size": [
+    16,
+    21
+   ],
+   "anchor": [
+    -4,
+    50
+   ]
+  },
+  {
+   "file": "lamp_aged_fixed_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "fixed",
+   "view": 0,
+   "size": [
+    16,
+    21
+   ],
+   "anchor": [
+    -4,
+    50
+   ]
+  },
+  {
+   "file": "lamp_glow_fixed_v0.png",
+   "kind": "glow",
+   "name": "on",
+   "state": "fixed",
+   "view": 0,
+   "size": [
+    16,
+    21
+   ],
+   "anchor": [
+    -4,
+    50
+   ]
+  },
+  {
+   "file": "lamp_aged_broken_v3.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "broken",
+   "view": 3,
+   "size": [
+    16,
+    21
+   ],
+   "anchor": [
+    20,
+    50
+   ]
+  },
+  {
+   "file": "lamp_glow_broken_v3.png",
+   "kind": "glow",
+   "name": "on",
+   "state": "broken",
+   "view": 3,
+   "size": [
+    16,
+    21
+   ],
+   "anchor": [
+    20,
+    50
+   ]
+  },
+  {
+   "file": "lamp_aged_clean_v3.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "clean",
+   "view": 3,
+   "size": [
+    16,
+    21
+   ],
+   "anchor": [
+    20,
+    50
+   ]
+  },
+  {
+   "file": "lamp_glow_clean_v3.png",
+   "kind": "glow",
+   "name": "on",
+   "state": "clean",
+   "view": 3,
+   "size": [
+    16,
+    21
+   ],
+   "anchor": [
+    20,
+    50
+   ]
+  },
+  {
+   "file": "lamp_aged_fixed_v3.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "fixed",
+   "view": 3,
+   "size": [
+    16,
+    21
+   ],
+   "anchor": [
+    20,
+    50
+   ]
+  },
+  {
+   "file": "lamp_glow_fixed_v3.png",
+   "kind": "glow",
+   "name": "on",
+   "state": "fixed",
+   "view": 3,
+   "size": [
+    16,
+    21
+   ],
+   "anchor": [
+    20,
+    50
+   ]
+  }
+ ]
+}

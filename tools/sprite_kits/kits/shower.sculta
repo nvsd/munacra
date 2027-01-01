@@ -1,0 +1,18 @@
+# +X runs down-left on screen, +Y down-right, Z up. 1 unit = 1 tile.
+tray = box(1.3,0.86,0.1,at=(0.78,0.5,0.05)) | cut(box(1.14,0.7,0.1,at=(0.78,0.5,0.09))) | mat("iron")
+pan = box(1.14,0.7,0.02,at=(0.78,0.5,0.05)) | mat("steel")
+slots = union([box(0.9,0.03,0.012,at=(0.78,y,0.064)) for y in [0.24,0.34,0.44,0.54,0.64,0.74]]) | mat("dark")
+backX = box(0.06,0.86,1.2,at=(0.13,0.5,0.66)) | mat("steel")
+backY = box(1.3,0.05,1.2,at=(0.78,0.085,0.66)) | mat("steel")
+rimtop = union([box(0.09,0.88,0.05,at=(0.13,0.5,1.27)), box(1.32,0.08,0.05,at=(0.78,0.085,1.27))]) | mat("iron")
+seams = union([box(0.015,0.84,0.018,at=(0.165,0.5,z)) for z in [0.5,0.88]] + [box(1.24,0.015,0.018,at=(0.78,0.115,z)) for z in [0.5,0.88]]) | mat("iron")
+riser = tube([(0.2,0.5,0.36),(0.2,0.5,1.12),(0.3,0.5,1.16),(0.44,0.5,1.1)],r=0.025) | mat("copper") # when: fixed
+snapped = union([tube([(0.2,0.5,0.36),(0.2,0.5,0.78)],r=0.025), tube([(0.2,0.5,0.98),(0.2,0.5,1.12),(0.3,0.5,1.14)],r=0.025)]) | mat("rust") # when: broken, clean
+head = cone(0.1,0.04,0.09) | move(0.46,0.5,1.06) | mat("china") # when: fixed
+fallen = cone(0.1,0.04,0.09) | rot(70,20,0) | move(0.7,0.52,0.13) | mat("rust") # when: broken
+valves = union([sphere(0.05) | move(0.22,y,0.5) for y in [0.4,0.6]]) | mat("brass")
+postA = box(0.05,0.05,0.92,at=(1.4,0.1,0.52)) | mat("iron")
+postB = box(0.05,0.05,0.92,at=(1.4,0.9,0.52)) | mat("iron")
+barT = box(0.05,0.84,0.04,at=(1.4,0.5,0.97)) | mat("iron")
+glass = box(0.02,0.76,0.4,at=(1.4,0.5,0.33)) | mat("glass") # when: fixed
+jagged = extrude2d([(0.13,0.12),(0.87,0.12),(0.87,0.5),(0.74,0.3),(0.62,0.38),(0.5,0.2),(0.34,0.34),(0.22,0.24),(0.13,0.6)],1.39,1.41,plane="yz") | mat("glass") # when: broken, clean

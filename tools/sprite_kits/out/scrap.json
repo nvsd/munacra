@@ -1,0 +1,44 @@
+{
+ "name": "scrap",
+ "footprint": [
+  2,
+  2
+ ],
+ "tile": [
+  64,
+  32
+ ],
+ "anchor": "pixel offset from top left to the ground centre of the footprint",
+ "sprites": [
+  {
+   "file": "scrap_aged_large_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "large",
+   "view": 0,
+   "size": [
+    94,
+    49
+   ],
+   "anchor": [
+    47,
+    26
+   ]
+  },
+  {
+   "file": "scrap_aged_small_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "small",
+   "view": 0,
+   "size": [
+    94,
+    49
+   ],
+   "anchor": [
+    47,
+    26
+   ]
+  }
+ ]
+}

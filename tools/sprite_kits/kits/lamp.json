@@ -1,0 +1,42 @@
+{
+  "name": "lamp",
+  "style": "style.json",
+  "model": "lamp.sculta",
+  "footprint": [
+    1,
+    1
+  ],
+  "height": 1.2,
+  "states": {
+    "broken": {
+      "swap": {
+        "bulb": "brass"
+      }
+    },
+    "clean": {
+      "wear": -0.2,
+      "swap": {
+        "bulb": "brass"
+      }
+    },
+    "fixed": {
+      "wear": -0.2
+    }
+  },
+  "looks": {
+    "aged": {
+      "seed": 7,
+      "wear": {
+        "iron": 0.42,
+        "steel": 0.45
+      }
+    }
+  },
+  "views": [
+    0,
+    3
+  ],
+  "glow": [
+    "bulb"
+  ]
+}

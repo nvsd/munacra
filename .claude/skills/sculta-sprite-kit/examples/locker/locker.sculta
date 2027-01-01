@@ -1,0 +1,15 @@
+# +X runs down-left on screen, +Y down-right, Z up. 1 unit = 1 tile. The door faces +X.
+H = 1.23
+swing = 0
+case = box(0.345,0.5,H, at=(0.1725,0.25,0.02+H/2)) | cut(box(0.31,0.4,H-0.12, at=(0.22,0.25,0.02+H/2))) | mat("steel")
+lining = union([box(0.01,0.4,H-0.12, at=(0.066,0.25,0.02+H/2)), box(0.28,0.01,H-0.12, at=(0.2,0.054,0.02+H/2))]) | mat("dark")
+foot = box(0.36,0.48,0.05, at=(0.19,0.25,0.025)) | mat("dark")
+toprim = box(0.38,0.52,0.045, at=(0.19,0.25,0.035+H)) | mat("steel")
+shelf = box(0.27,0.4,0.03, at=(0.2,0.25,0.86)) | mat("steel") # when: closed, open
+tin = box(0.11,0.12,0.14, at=(0.27,0.27,0.945)) | mat("brass") # when: open
+coat = union([box(0.1,0.15,0.1, at=(0.25,0.3,0.74)), box(0.1,0.19,0.34, at=(0.25,0.3,0.55))]) | mat("cloth") # when: open
+bundle = box(0.18,0.24,0.1, at=(0.23,0.26,0.13)) | mat("brass") # when: open
+fallen = box(0.25,0.4,0.03) | rot(38,0,0) | move(0.2,0.25,0.3) | mat("steel") # when: looted
+door = box(0.03,0.42,H-0.1, at=(0.36,0.25,0.02+H/2)) | move(-0.36,-0.04,0) | rot(0,0,0-swing) | move(0.36,0.04,0) | mat("steel")
+slats = union([box(0.014,0.24,0.03, at=(0.38,0.23,z)) for z in [H-0.16,H-0.24,H-0.32,0.18,0.26]]) | mat("dark") # when: closed
+handle = box(0.06,0.045,0.14, at=(0.395,0.38,0.55)) | mat("brass") # when: closed

@@ -1,0 +1,18 @@
+# +X runs down-left on screen, +Y down-right, Z up. 1 unit = 1 tile.
+top = box(0.92,0.56,0.06,at=(0.5,0.34,0.5)) | mat("wood")
+legs = union([box(0.08,0.08,0.48,at=(x,y,0.24)) for x in [0.1,0.9] for y in [0.12,0.56]]) | mat("wood")
+rails = union([box(0.76,0.04,0.06,at=(0.5,0.12,0.16)), box(0.05,0.4,0.06,at=(0.9,0.34,0.16)), box(0.05,0.4,0.06,at=(0.1,0.34,0.16))]) | mat("wood")
+unit = box(0.26,0.2,0.26,at=(0.7,0.3,0.26)) | mat("steel")
+monitor = box(0.42,0.34,0.36,at=(0.42,0.25,0.74)) | bevel(top_rim,0.03) | mat("steel")
+bezel = box(0.4,0.03,0.33,at=(0.42,0.43,0.74)) | mat("iron")
+live = box(0.32,0.02,0.25,at=(0.42,0.45,0.75)) | mat("screen") # when: fixed
+smashed = box(0.32,0.02,0.25,at=(0.42,0.45,0.75)) | mat("dark") # when: broken, searched, clean
+shard = union([extrude2d([(0.26,0.63),(0.4,0.63),(0.3,0.74)],0.462,0.478,plane="xz"), extrude2d([(0.58,0.87),(0.58,0.74),(0.5,0.87)],0.462,0.478,plane="xz")]) | mat("glass") # when: broken, searched
+keyboard = box(0.36,0.13,0.035,at=(0.44,0.54,0.545)) | mat("iron")
+keycaps = union([box(0.3,0.02,0.015,at=(0.44,y,0.566)) for y in [0.505,0.54,0.575]]) | mat("china") # when: fixed
+somekeys = union([box(w,0.02,0.015,at=(x,y,0.566)) for (x,y,w) in [(0.36,0.505,0.12),(0.52,0.54,0.1),(0.34,0.575,0.08)]]) | mat("china") # when: broken, searched, clean
+cable = tube([(0.24,0.2,0.56),(0.14,0.3,0.55),(0.16,0.62,0.53),(0.2,0.645,0.3),(0.26,0.63,0.14)],r=0.018) | mat("rubber") # when: broken, searched
+tools = union([box(0.05,0.2,0.025) | rot(0,0,35) | move(0.84,0.44,0.545), box(0.16,0.05,0.03) | rot(0,0,20) | move(0.8,0.24,0.545)]) | mat("china") # when: broken, fixed
+parts = union([box(0.07,0.07,0.05,at=(0.1,0.46,0.555)), box(0.05,0.08,0.04,at=(0.13,0.2,0.55))]) | mat("brass") # when: broken
+stool = cyl(0.13,0.04,at=(0.62,0.82,0.3)) | mat("wood")
+stoollegs = union([cyl(0.016,0.29,at=(0.62+dx,0.82+dy,0.145)) for dx in [-0.08,0.08] for dy in [-0.08,0.08]]) | mat("iron")

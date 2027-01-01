@@ -1,0 +1,104 @@
+{
+ "name": "core",
+ "footprint": [
+  2,
+  2
+ ],
+ "tile": [
+  64,
+  32
+ ],
+ "anchor": "pixel offset from top left to the ground centre of the footprint",
+ "sprites": [
+  {
+   "file": "core_aged_broken_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "broken",
+   "view": 0,
+   "size": [
+    117,
+    106
+   ],
+   "anchor": [
+    59,
+    83
+   ]
+  },
+  {
+   "file": "core_glow_broken_v0.png",
+   "kind": "glow",
+   "name": "on",
+   "state": "broken",
+   "view": 0,
+   "size": [
+    117,
+    106
+   ],
+   "anchor": [
+    59,
+    83
+   ]
+  },
+  {
+   "file": "core_aged_clean_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "clean",
+   "view": 0,
+   "size": [
+    117,
+    106
+   ],
+   "anchor": [
+    59,
+    83
+   ]
+  },
+  {
+   "file": "core_glow_clean_v0.png",
+   "kind": "glow",
+   "name": "on",
+   "state": "clean",
+   "view": 0,
+   "size": [
+    117,
+    106
+   ],
+   "anchor": [
+    59,
+    83
+   ]
+  },
+  {
+   "file": "core_aged_fixed_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "fixed",
+   "view": 0,
+   "size": [
+    117,
+    106
+   ],
+   "anchor": [
+    59,
+    83
+   ]
+  },
+  {
+   "file": "core_glow_fixed_v0.png",
+   "kind": "glow",
+   "name": "on",
+   "state": "fixed",
+   "view": 0,
+   "size": [
+    117,
+    106
+   ],
+   "anchor": [
+    59,
+    83
+   ]
+  }
+ ]
+}

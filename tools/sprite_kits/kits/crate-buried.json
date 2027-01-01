@@ -1,0 +1,29 @@
+{
+  "name": "crate-buried",
+  "style": "style.json",
+  "model": "crate-buried.sculta",
+  "footprint": [
+    1,
+    1
+  ],
+  "height": 0.8,
+  "states": {
+    "shut": {},
+    "open": {},
+    "empty": {}
+  },
+  "looks": {
+    "aged": {
+      "seed": 9,
+      "wear": {
+        "olive": 0.56,
+        "iron": 0.55
+      }
+    }
+  },
+  "offset": [
+    0.2,
+    0.25
+  ],
+  "bleed": 0.1
+}

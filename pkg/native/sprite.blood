@@ -1,0 +1,65 @@
+namespace munacra_native
+
+// Drawing for the sprites listed in kits.blood.
+
+const NO_DECAL: u64 = 9999
+const DECK_TINT: f32 = 1.15
+
+@derive(Copy)
+struct Spr {
+    tex: u32,
+    w: f32,
+    h: f32,
+    ax: f32,
+    ay: f32,
+}
+
+fn spr(host: u64, path: str, w: f32, h: f32, ax: f32, ay: f32) -> Spr needs { ui.WindowHost, std.os.Libc } {
+    Spr { tex: load_tex(host, path), w, h, ax, ay }
+}
+
+fn pick3(n: u64, a: u64, b: u64, c: u64) -> u64 {
+    if n == 0 { a } else if n == 1 { b } else { c }
+}
+
+/// The three places the hull was breached, so a mended one shows its patch.
+fn is_breach_site(x: i64, y: i64) -> bool {
+    (x == 2 && y == 0) || (x == 0 && y == 4) || (x == 11 && y == 5)
+}
+
+/// Draws a kit sprite with its anchor at (x, y), the ground centre of its footprint.
+fn push_spr(
+    mut images: Vec<ui.engine.ImageInst>,
+    tex: Textures,
+    id: u64,
+    x: f32, y: f32,
+    r: f32, g: f32, b: f32,
+    band: u32,
+) {
+    let s = tex.kits[id]
+    push_img(mut images, s.tex, x - s.ax, y - s.ay, s.w, s.h, 0.0, 0.0, 1.0, 1.0, r, g, b, 1.0, band)
+}
+
+fn push_kit(
+    mut images: Vec<ui.engine.ImageInst>,
+    tex: Textures,
+    id: u64,
+    x: f32, y: f32,
+    l: Lum,
+    self_lit: f32,
+    band: u32,
+) {
+    push_spr(mut images, tex, id, x, y, lit_tint(l.r, self_lit), lit_tint(l.g, self_lit), lit_tint(l.b, self_lit), band)
+}
+
+fn push_locker(
+    mut images: Vec<ui.engine.ImageInst>,
+    tex: Textures,
+    id: u64, decal: u64,
+    x: f32, y: f32,
+    l: Lum,
+    band: u32,
+) {
+    push_kit(mut images, tex, id, x, y, l, 0.0, band)
+    if decal != NO_DECAL { push_kit(mut images, tex, decal, x, y, l, 0.0, band) }
+}

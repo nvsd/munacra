@@ -1,0 +1,59 @@
+{
+ "name": "crate-buried",
+ "footprint": [
+  1,
+  1
+ ],
+ "tile": [
+  64,
+  32
+ ],
+ "anchor": "pixel offset from top left to the ground centre of the footprint",
+ "sprites": [
+  {
+   "file": "crate-buried_aged_shut_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "shut",
+   "view": 0,
+   "size": [
+    39,
+    43
+   ],
+   "anchor": [
+    21,
+    34
+   ]
+  },
+  {
+   "file": "crate-buried_aged_open_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "open",
+   "view": 0,
+   "size": [
+    39,
+    43
+   ],
+   "anchor": [
+    21,
+    34
+   ]
+  },
+  {
+   "file": "crate-buried_aged_empty_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "empty",
+   "view": 0,
+   "size": [
+    39,
+    43
+   ],
+   "anchor": [
+    21,
+    34
+   ]
+  }
+ ]
+}

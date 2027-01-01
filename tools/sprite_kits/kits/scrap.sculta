@@ -1,0 +1,6 @@
+# +X runs down-left on screen, +Y down-right, Z up. 1 unit = 1 tile.
+sheetA = box(1.66,1.2,0.05,at=(1,1,0.03)) | cut(extrude2d([(0.7,0.8),(0.9,0.7),(1.05,0.8),(1.25,0.72),(1.3,0.95),(1.42,1.1),(1.2,1.2),(1.08,1.3),(0.9,1.18),(0.72,1.22),(0.76,1.0)],-0.2,0.2)) | mat("steel") # when: large
+rimA = union([box(1.7,0.06,0.07,at=(1,y,0.04)) for y in [0.42,1.58]]) | mat("iron") # when: large
+curl = union([box(0.16,0.1,0.03) | rot(0,-38,20) | move(0.78,0.92,0.1), box(0.14,0.1,0.03) | rot(30,0,-10) | move(1.1,1.24,0.1), box(0.14,0.12,0.03) | rot(0,35,0) | move(1.32,1.0,0.1)]) | mat("rust") # when: large
+sheetB = box(1.2,0.85,0.05,at=(1,1,0.03)) | cut(extrude2d([(1.2,1.1),(1.7,1.0),(1.7,1.6),(1.3,1.6)],-0.2,0.2)) | mat("steel") # when: small
+rimB = box(1.24,0.06,0.07,at=(1,0.58,0.04)) | mat("iron") # when: small

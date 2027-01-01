@@ -1,0 +1,29 @@
+{
+ "name": "railing",
+ "footprint": [
+  1,
+  2
+ ],
+ "tile": [
+  64,
+  32
+ ],
+ "anchor": "pixel offset from top left to the ground centre of the footprint",
+ "sprites": [
+  {
+   "file": "railing_aged_found_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "found",
+   "view": 0,
+   "size": [
+    56,
+    47
+   ],
+   "anchor": [
+    37,
+    35
+   ]
+  }
+ ]
+}

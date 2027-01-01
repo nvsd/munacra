@@ -1,0 +1,12 @@
+# +X runs down-left on screen, +Y down-right, Z up. 1 unit = 1 tile.
+base = box(1,1,0.02,at=(0.5,0.5,-0.01)) | mat("deck") # when: plate, panel, mossy, patched
+under = box(1,1,0.02,at=(0.5,0.5,-0.01)) | mat("dark") # when: grate, grate-mossy, grate-holed
+pit = box(1,1,0.02,at=(0.5,0.5,-0.01)) | mat("dark") # when: holed
+skin = box(1,1,0.006,at=(0.5,0.5,0.002)) | cut(extrude2d([(0.5,0.62),(0.62,0.54),(0.8,0.6),(0.84,0.74),(0.72,0.86),(0.58,0.8)],-0.1,0.1)) | cut(extrude2d([(0.16,0.3),(0.28,0.24),(0.34,0.34),(0.22,0.42)],-0.1,0.1)) | mat("deck") # when: holed
+edges = union([box(1,0.03,0.008,at=(0.5,0.015,0.002)), box(0.03,1,0.008,at=(0.015,0.5,0.002))]) | mat("dark")
+cross = box(0.02,0.94,0.008,at=(0.5,0.53,0.003)) | mat("dark") # when: panel
+bolts = union([box(0.04,0.04,0.01,at=(x,y,0.005)) for x in [0.1,0.9] for y in [0.1,0.9]]) | mat("iron") # when: plate, panel, holed, patched
+patch = union([box(0.5,0.44,0.012,at=(0.68,0.7,0.006)), box(0.3,0.3,0.012,at=(0.25,0.33,0.006))]) | mat("teal") # when: patched
+frame = union([box(1,0.08,0.008,at=(0.5,0.07,0.003)), box(1,0.06,0.008,at=(0.5,0.97,0.003)), box(0.07,1,0.008,at=(0.065,0.5,0.003)), box(0.05,1,0.008,at=(0.975,0.5,0.003))]) | mat("iron") # when: grate, grate-mossy, grate-holed
+bars = union([box(0.9,0.05,0.008,at=(0.52,y,0.003)) for y in [0.16,0.26,0.36,0.46,0.56,0.66,0.76,0.86]] + [box(0.035,0.9,0.008,at=(0.52,0.52,0.003))]) | mat("deck") # when: grate, grate-mossy
+barsgone = union([box(0.9,0.05,0.008,at=(0.52,y,0.003)) for y in [0.16,0.26,0.36,0.86]] + [box(0.3,0.05,0.008,at=(0.22,y,0.003)) for y in [0.46,0.56,0.66,0.76]] + [box(0.14,0.05,0.008,at=(0.9,y,0.003)) for y in [0.46,0.66,0.76]]) | mat("deck") # when: grate-holed

@@ -1,0 +1,231 @@
+namespace munacra_native
+
+/// Positional light in world tile units. `level` carries flicker and power state.
+@derive(Copy)
+struct Light {
+    x: f32,
+    y: f32,
+    r: f32,
+    g: f32,
+    b: f32,
+    radius: f32,
+    level: f32,
+}
+
+/// Linear RGB light arriving at a point.
+@derive(Copy)
+struct Lum {
+    r: f32,
+    g: f32,
+    b: f32,
+}
+
+fn Lum.peak(l: Lum) -> f32 {
+    let m = if l.r > l.g { l.r } else { l.g }
+    if l.b > m { l.b } else { m }
+}
+
+/// Deterministic hash in 0..2147483647 for scatter, flicker and weather.
+fn hash3(a: i64, b: i64, c: i64) -> i64 {
+    let h = (a * 7919 + b * 104729 + c * 1299709 + 12345) % 2147483647
+    if h < 0 { h = h + 2147483647 }
+    h = (h * 48271) % 2147483647
+    h = (h ^ (h >> 13)) % 2147483647
+    (h * 48271) % 2147483647
+}
+
+/// Hash in 0.0..1.0.
+fn hash_unit(a: i64, b: i64, c: i64) -> f32 {
+    (hash3(a, b, c) % 10000).to_f32() / 10000.0
+}
+
+/// Failing lamp: steady most of the time, with short irregular dropouts.
+fn flicker(tick: i64, lamp: i64) -> f32 {
+    let burst = hash3(tick / 80, lamp, 1) % 5 < 2
+    if !burst { return 1.0 }
+    let h = hash3(tick / 4, lamp, 2) % 100
+    if h < 16 { 0.30 } else if h < 36 { 0.68 } else { 1.0 }
+}
+
+/// True when an interior bulkhead blocks the straight line between two points.
+fn wall_between(w: munacra_sim.World, ax: f32, ay: f32, bx: f32, by: f32) -> bool {
+    let i: u64 = 0
+    while i < 2 {
+        let wall: f32 = if i == 0 { 3.0 } else { 9.0 }
+        if (ax - wall) * (bx - wall) < 0.0 {
+            let y = ay + (by - ay) * (wall - ax) / (bx - ax)
+            if w.has_interior_wall_nw(wall.to_i64(), y.to_i64()) { return true }
+        }
+        i = i + 1
+    }
+    if (ay - 5.0) * (by - 5.0) < 0.0 {
+        let x = ax + (bx - ax) * (5.0 - ay) / (by - ay)
+        if x >= 0.0 && w.has_interior_wall_ne(x.to_i64(), 5) { return true }
+    }
+    false
+}
+
+fn light_at(w: munacra_sim.World, lights: [Light], x: f32, y: f32) -> Lum {
+    // Cold ambient, sinking a little as night falls
+    let amb: f32 = 0.19 - w.darkness.to_f32() * 0.00006
+    let out = Lum { r: amb * 0.72, g: amb * 0.90, b: amb * 1.25 }
+    let i: u64 = 0
+    while i < lights.len() {
+        let l = lights[i]
+        let dx = x - l.x
+        let dy = y - l.y
+        let d2 = (dx * dx + dy * dy) / (l.radius * l.radius)
+        if d2 < 1.0 && !wall_between(w, l.x, l.y, x, y) {
+            let f = (1.0 - d2) * (1.0 - d2) * l.level
+            out.r = out.r + l.r * f
+            out.g = out.g + l.g * f
+            out.b = out.b + l.b * f
+        }
+        i = i + 1
+    }
+    out
+}
+
+/// Every light in the ship. Wall lamps run on weak emergency power until the core starts.
+fn ship_lights(w: munacra_sim.World) -> Vec<Light> {
+    let tick = w.clock.tick.to_i64()
+    let out: Vec<Light> = Vec.new()
+
+    // Cold: stasis pod, bow windshield, hull windows
+    out.push(Light { x: 5.5, y: 0.9, r: 0.22, g: 0.82, b: 1.05, radius: 3.1, level: if w.stage == munacra_sim.STAGE_SLEEPING { 1.0 } else { 0.35 } })
+    out.push(Light { x: 12.3, y: 2.2, r: 0.26, g: 0.48, b: 0.72, radius: 3.6, level: 0.80 })
+    out.push(Light { x: 12.3, y: 3.9, r: 0.26, g: 0.48, b: 0.72, radius: 3.6, level: 0.80 })
+    out.push(Light { x: 0.2, y: 3.5, r: 0.26, g: 0.48, b: 0.72, radius: 1.8, level: 0.45 })
+
+    // Helm screen
+    out.push(Light { x: 10.7, y: 3.6, r: 0.10, g: 0.62, b: 0.28, radius: 1.9, level: 0.75 * screen_level(w) })
+
+    // Warm: reactor, embers only until it is started
+    let breathe = 0.94 + 0.06 * (tick.to_f32() * 0.05).sin()
+    out.push(Light {
+        x: 1.5, y: 2.4, r: 1.30, g: 0.60, b: 0.20,
+        radius: if w.power_on { 5.2 } else { 3.6 },
+        level: (if w.power_on { 1.25 } else { 0.62 }) * breathe,
+    })
+
+    // Warm: wall lamps
+    let i: u64 = 0
+    while i < LAMP_COUNT {
+        let lamp = lamp_at(i)
+        out.push(Light {
+            x: lamp.x, y: lamp.y, r: 1.25, g: 0.72, b: 0.32,
+            radius: if w.power_on { 3.6 } else { 2.9 },
+            level: lamp_level(w, i),
+        })
+        i = i + 1
+    }
+    out
+}
+
+const LAMP_COUNT: u64 = 6
+
+/// Wall lamp: host tile, the wall it hangs on, and where its pool of light is centred.
+@derive(Copy)
+struct Lamp {
+    tx: i64,
+    ty: i64,
+    on_nw: bool,
+    x: f32,
+    y: f32,
+}
+
+fn lamp_at(i: u64) -> Lamp {
+    if i == 0 { return Lamp { tx: 1, ty: 0, on_nw: false, x: 1.7, y: 0.5 } }
+    if i == 1 { return Lamp { tx: 3, ty: 0, on_nw: false, x: 3.8, y: 0.7 } }
+    if i == 2 { return Lamp { tx: 7, ty: 0, on_nw: false, x: 7.7, y: 0.8 } }
+    if i == 3 { return Lamp { tx: 10, ty: 0, on_nw: false, x: 10.6, y: 0.6 } }
+    if i == 4 { return Lamp { tx: 2, ty: 5, on_nw: false, x: 2.4, y: 5.6 } }
+    Lamp { tx: 3, ty: 5, on_nw: true, x: 3.7, y: 5.5 }
+}
+
+/// The helm's surviving screen: a nervous flicker until the core is running.
+fn screen_level(w: munacra_sim.World) -> f32 {
+    let tick = w.clock.tick.to_i64()
+    if w.power_on { return 0.92 + 0.08 * hash_unit(tick / 5, 77, 3) }
+    let h = hash3(tick / 5, 77, 4) % 100
+    if h < 14 { 0.12 } else { 0.62 + 0.30 * hash_unit(tick / 5, 77, 3) }
+}
+
+fn lamp_level(w: munacra_sim.World, i: u64) -> f32 {
+    let lamp = lamp_at(i)
+    let level: f32 = if w.power_on { 1.0 } else { 0.62 }
+    if w.overgrown_at(lamp.tx, lamp.ty) != 0 { level = level * 0.45 }
+    // Two tired lamps: the kitchen and the bathroom
+    if i == 2 || i == 4 { level = level * flicker(w.clock.tick.to_i64(), i.to_i64()) }
+    level
+}
+
+/// Darkens the floor tile at (tx, ty) per vertex so pools of light fall off smoothly.
+fn push_floor_light(
+    mut tris: Vec<ui.engine.TriInst>,
+    w: munacra_sim.World,
+    lights: [Light],
+    tx: i64, ty: i64,
+    vw: f32, vh: f32,
+    band: u32,
+) {
+    let n: u64 = 4
+    let inks: Vec<ui.Color> = Vec.new()
+    let j: u64 = 0
+    while j <= n {
+        let i: u64 = 0
+        while i <= n {
+            // Pull samples slightly inside the tile so walls on its edge shade each side separately
+            let u = 0.02 + 0.96 * i.to_f32() / n.to_f32()
+            let v = 0.02 + 0.96 * j.to_f32() / n.to_f32()
+            inks.push(floor_ink(light_at(w, lights, tx.to_f32() + u, ty.to_f32() + v)))
+            i = i + 1
+        }
+        j = j + 1
+    }
+    // Shared edges use exact coverage, or antialiasing would show the mesh
+    let flags = ((band & 255u32) << 8u32) | ui.engine.TRI_SHARP_AB | ui.engine.TRI_SHARP_BC | ui.engine.TRI_SHARP_CA
+    let step = 1.0 / n.to_f32()
+    let b: u64 = 0
+    while b < n {
+        let a: u64 = 0
+        while a < n {
+            let x0 = tx.to_f32() + a.to_f32() * step
+            let y0 = ty.to_f32() + b.to_f32() * step
+            let x1 = x0 + step
+            let y1 = y0 + step
+            let i00 = inks[b * (n + 1) + a]
+            let i10 = inks[b * (n + 1) + a + 1]
+            let i01 = inks[(b + 1) * (n + 1) + a]
+            let i11 = inks[(b + 1) * (n + 1) + a + 1]
+            let ax = world_to_screen_x(x0, y0, vw)
+            let ay = world_to_screen_y(x0, y0, vh)
+            let bx = world_to_screen_x(x1, y0, vw)
+            let by = world_to_screen_y(x1, y0, vh)
+            let cx = world_to_screen_x(x1, y1, vw)
+            let cy = world_to_screen_y(x1, y1, vh)
+            let dx = world_to_screen_x(x0, y1, vw)
+            let dy = world_to_screen_y(x0, y1, vh)
+            tris.push(ui.engine.tri_inst(ax, ay, bx, by, cx, cy, i00, i10, i11, 1.0, ui.engine.NO_CLIP, flags))
+            tris.push(ui.engine.tri_inst(ax, ay, cx, cy, dx, dy, i00, i11, i01, 1.0, ui.engine.NO_CLIP, flags))
+            a = a + 1
+        }
+        b = b + 1
+    }
+}
+
+/// Converts arriving light to an overlay: alpha removes brightness, colour adds the light's hue.
+fn floor_ink(l: Lum) -> ui.Color {
+    let p = l.peak()
+    // Squaring deepens the gaps between pools
+    let q: f32 = if p >= 1.0 { 1.0 } else { p * (0.45 + 0.55 * p) }
+    let a = 0.97 - q * 0.90
+    let k: f32 = 0.020
+    ui.Color { r: l.r * k / a, g: l.g * k / a, b: l.b * k / a, a }
+}
+
+/// Hue of the arriving light at full brightness, softened toward white. Tints the floor art itself.
+fn floor_hue(l: Lum) -> Lum {
+    let p = l.peak() + 0.001
+    Lum { r: 0.25 + 0.75 * l.r / p, g: 0.25 + 0.75 * l.g / p, b: 0.25 + 0.75 * l.b / p }
+}

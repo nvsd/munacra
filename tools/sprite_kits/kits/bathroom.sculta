@@ -1,0 +1,23 @@
+# +X runs down-left on screen, +Y down-right, Z up. 1 unit = 1 tile.
+panel = box(0.12,1.34,1.02,at=(0.14,0.75,0.52)) | mat("steel")
+caprail = box(0.17,1.38,0.05,at=(0.14,0.75,1.05)) | mat("iron")
+edge = union([box(0.15,0.05,1.02,at=(0.14,y,0.52)) for y in [0.09,1.41]]) | mat("iron")
+mirror1 = box(0.02,0.34,0.36,at=(0.21,1.02,0.82)) | mat("glass") # when: fixed
+cracked = extrude2d([(0.86,0.66),(1.18,0.66),(1.18,0.8),(1.06,0.86),(1.0,0.78),(0.92,0.98),(0.86,0.98)],0.2,0.22,plane="yz") | mat("glass") # when: broken, searched, clean
+mirrorframe = box(0.015,0.4,0.42,at=(0.205,1.02,0.82)) | mat("dark")
+sink = box(0.34,0.42,0.14,at=(0.38,1.02,0.5)) | cut(box(0.22,0.3,0.12,at=(0.4,1.02,0.55))) | bevel(vertical,0.05) | mat("china")
+bowl = box(0.22,0.3,0.01,at=(0.4,1.02,0.495)) | mat("iron")
+taps = tube([(0.24,1.02,0.57),(0.24,1.02,0.66),(0.36,1.02,0.64)],r=0.02) | mat("brass") # when: fixed
+trap = tube([(0.38,1.02,0.44),(0.38,1.02,0.28),(0.22,1.02,0.28)],r=0.03) | mat("copper") # when: fixed
+leak = tube([(0.38,1.02,0.44),(0.38,1.02,0.34)],r=0.03) | mat("rust") # when: broken, searched, clean
+puddle = cyl(0.17,0.008,at=(0.56,1.02,0.005)) | mat("glass") # when: broken, searched
+pedestal = cyl(0.11,0.24,at=(0.5,0.42,0.12)) | mat("china")
+pan = cyl(0.19,0.14,at=(0.52,0.42,0.29)) | mat("china")
+water = cyl(0.13,0.01,at=(0.52,0.42,0.362)) | mat("dark")
+seat = torus(0.155,0.03) | move(0.52,0.42,0.37) | mat("china") # when: fixed
+tank = box(0.16,0.36,0.26,at=(0.27,0.42,0.55)) | mat("china")
+lid = box(0.18,0.38,0.04,at=(0.27,0.42,0.7)) | mat("china") # when: clean, fixed
+tankhole = box(0.1,0.28,0.01,at=(0.27,0.42,0.683)) | mat("dark") # when: broken, searched
+fallenlid = box(0.04,0.38,0.18) | rot(0,-20,0) | move(0.76,0.5,0.1) | mat("china") # when: broken, searched
+flush = tube([(0.24,0.2,0.1),(0.24,0.2,0.95)],r=0.03) | mat("copper")
+pills = union([box(0.06,0.08,0.09,at=(0.3,0.94,0.615)), cyl(0.03,0.1,at=(0.27,1.14,0.62))]) | mat("red") # when: broken

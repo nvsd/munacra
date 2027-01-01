@@ -1,0 +1,23 @@
+{
+  "name": "railing",
+  "style": "style.json",
+  "model": "railing.sculta",
+  "footprint": [
+    1,
+    2
+  ],
+  "height": 0.9,
+  "states": {
+    "found": {}
+  },
+  "looks": {
+    "aged": {
+      "seed": 7,
+      "wear": {
+        "steel": 0.62,
+        "iron": 0.6
+      }
+    }
+  },
+  "bleed": 0.15
+}

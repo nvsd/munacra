@@ -1,0 +1,20 @@
+# +X runs down-left on screen, +Y down-right, Z up. 1 unit = 1 tile.
+H = 1.12
+slab = box(0.09,1.0,H,at=(-0.02,0.5,H/2)) | mat("steel") # when: plain, ribbed, stub
+low = box(0.09,1.0,0.27,at=(-0.02,0.5,0.135)) | mat("steel") # when: low
+torn = box(0.09,1.0,H,at=(-0.02,0.5,H/2)) | cut(extrude2d([(0.3,0.36),(0.42,0.3),(0.5,0.4),(0.62,0.28),(0.7,0.42),(0.82,0.46),(0.74,0.6),(0.8,0.76),(0.66,0.76),(0.58,0.9),(0.48,0.78),(0.34,0.86),(0.36,0.68),(0.22,0.6),(0.33,0.5)],-0.2,0.2,plane="yz")) | mat("steel") # when: breach
+shards = union([box(0.03,0.09,0.16) | rot(20,35,0) | move(0.07,0.33,0.42), box(0.03,0.1,0.14) | rot(-25,-30,0) | move(0.08,0.72,0.72), box(0.03,0.07,0.17) | rot(-12,-35,0) | move(0.07,0.5,0.86), box(0.03,0.08,0.14) | rot(30,35,0) | move(0.07,0.66,0.36)]) | mat("rust") # when: breach
+mended = box(0.09,1.0,H,at=(-0.02,0.5,H/2)) | mat("steel") # when: patched
+patch = union([box(0.03,0.62,0.56,at=(0.04,0.52,0.58)), box(0.03,0.3,0.3) | rot(14,0,0) | move(0.06,0.34,0.44)]) | mat("teal") # when: patched
+weld = union([box(0.035,0.66,0.025,at=(0.045,0.52,z)) for z in [0.295,0.865]] + [box(0.035,0.025,0.58,at=(0.045,y,0.58)) for y in [0.2,0.84]]) | mat("brass") # when: patched
+holed = box(0.09,1.0,H,at=(-0.02,0.5,H/2)) | cut(box(0.3,0.6,0.34,at=(0,0.5,0.68))) | mat("steel") # when: window
+frame = box(0.13,0.72,0.46,at=(-0.01,0.5,0.68)) | cut(box(0.3,0.58,0.32,at=(0,0.5,0.68))) | mat("iron") # when: window
+pane = box(0.02,0.6,0.34,at=(-0.01,0.5,0.68)) | mat("glass") # when: window
+cap = box(0.16,1.0,0.07,at=(-0.01,0.5,H)) | mat("iron") # when: plain, ribbed, breach, patched, window
+lowcap = box(0.16,1.0,0.06,at=(-0.01,0.5,0.27)) | mat("iron") # when: low
+skirt = box(0.05,1.0,0.1,at=(0.045,0.5,0.05)) | mat("iron") # when: plain, ribbed, breach, patched, window
+ribs = union([box(0.06,0.07,H-0.08,at=(0.045,y,H/2)) for y in [0.16,0.84]]) | mat("iron") # when: plain, ribbed, patched
+recess = box(0.02,0.5,0.74,at=(0.02,0.5,0.58)) | mat("dark") # when: ribbed
+pipes = union([cyl(0.028,0.76,at=(0.045,y,0.58)) for y in [0.32,0.42,0.68]]) | mat("copper") # when: ribbed
+clamp = union([box(0.05,0.5,0.045,at=(0.055,0.5,z)) for z in [0.36,0.8]]) | mat("steel") # when: ribbed
+line = union([box(0.012,0.6,0.016,at=(0.03,0.5,z)) for z in [0.42,0.76]]) | mat("dark") # when: plain

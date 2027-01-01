@@ -1,0 +1,254 @@
+{
+ "name": "crate",
+ "footprint": [
+  1,
+  1
+ ],
+ "tile": [
+  64,
+  32
+ ],
+ "anchor": "pixel offset from top left to the ground centre of the footprint",
+ "sprites": [
+  {
+   "file": "crate_aged_broken_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "broken",
+   "view": 0,
+   "size": [
+    43,
+    52
+   ],
+   "anchor": [
+    22,
+    42
+   ]
+  },
+  {
+   "file": "crate_clean_broken_v0.png",
+   "kind": "sprite",
+   "name": "clean",
+   "state": "broken",
+   "view": 0,
+   "size": [
+    43,
+    52
+   ],
+   "anchor": [
+    22,
+    42
+   ]
+  },
+  {
+   "file": "crate_aged_shut_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "shut",
+   "view": 0,
+   "size": [
+    43,
+    52
+   ],
+   "anchor": [
+    22,
+    42
+   ]
+  },
+  {
+   "file": "crate_clean_shut_v0.png",
+   "kind": "sprite",
+   "name": "clean",
+   "state": "shut",
+   "view": 0,
+   "size": [
+    43,
+    52
+   ],
+   "anchor": [
+    22,
+    42
+   ]
+  },
+  {
+   "file": "crate_aged_open_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "open",
+   "view": 0,
+   "size": [
+    43,
+    52
+   ],
+   "anchor": [
+    22,
+    42
+   ]
+  },
+  {
+   "file": "crate_clean_open_v0.png",
+   "kind": "sprite",
+   "name": "clean",
+   "state": "open",
+   "view": 0,
+   "size": [
+    43,
+    52
+   ],
+   "anchor": [
+    22,
+    42
+   ]
+  },
+  {
+   "file": "crate_aged_empty_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "empty",
+   "view": 0,
+   "size": [
+    43,
+    52
+   ],
+   "anchor": [
+    22,
+    42
+   ]
+  },
+  {
+   "file": "crate_clean_empty_v0.png",
+   "kind": "sprite",
+   "name": "clean",
+   "state": "empty",
+   "view": 0,
+   "size": [
+    43,
+    52
+   ],
+   "anchor": [
+    22,
+    42
+   ]
+  },
+  {
+   "file": "crate_aged_broken_v3.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "broken",
+   "view": 3,
+   "size": [
+    44,
+    43
+   ],
+   "anchor": [
+    23,
+    33
+   ]
+  },
+  {
+   "file": "crate_clean_broken_v3.png",
+   "kind": "sprite",
+   "name": "clean",
+   "state": "broken",
+   "view": 3,
+   "size": [
+    44,
+    43
+   ],
+   "anchor": [
+    23,
+    33
+   ]
+  },
+  {
+   "file": "crate_aged_shut_v3.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "shut",
+   "view": 3,
+   "size": [
+    44,
+    43
+   ],
+   "anchor": [
+    23,
+    33
+   ]
+  },
+  {
+   "file": "crate_clean_shut_v3.png",
+   "kind": "sprite",
+   "name": "clean",
+   "state": "shut",
+   "view": 3,
+   "size": [
+    44,
+    43
+   ],
+   "anchor": [
+    23,
+    33
+   ]
+  },
+  {
+   "file": "crate_aged_open_v3.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "open",
+   "view": 3,
+   "size": [
+    44,
+    43
+   ],
+   "anchor": [
+    23,
+    33
+   ]
+  },
+  {
+   "file": "crate_clean_open_v3.png",
+   "kind": "sprite",
+   "name": "clean",
+   "state": "open",
+   "view": 3,
+   "size": [
+    44,
+    43
+   ],
+   "anchor": [
+    23,
+    33
+   ]
+  },
+  {
+   "file": "crate_aged_empty_v3.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "empty",
+   "view": 3,
+   "size": [
+    44,
+    43
+   ],
+   "anchor": [
+    23,
+    33
+   ]
+  },
+  {
+   "file": "crate_clean_empty_v3.png",
+   "kind": "sprite",
+   "name": "clean",
+   "state": "empty",
+   "view": 3,
+   "size": [
+    44,
+    43
+   ],
+   "anchor": [
+    23,
+    33
+   ]
+  }
+ ]
+}

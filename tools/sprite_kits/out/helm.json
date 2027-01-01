@@ -1,0 +1,104 @@
+{
+ "name": "helm",
+ "footprint": [
+  3,
+  1
+ ],
+ "tile": [
+  64,
+  32
+ ],
+ "anchor": "pixel offset from top left to the ground centre of the footprint",
+ "sprites": [
+  {
+   "file": "helm_aged_broken_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "broken",
+   "view": 0,
+   "size": [
+    115,
+    86
+   ],
+   "anchor": [
+    54,
+    56
+   ]
+  },
+  {
+   "file": "helm_glow_broken_v0.png",
+   "kind": "glow",
+   "name": "on",
+   "state": "broken",
+   "view": 0,
+   "size": [
+    115,
+    86
+   ],
+   "anchor": [
+    54,
+    56
+   ]
+  },
+  {
+   "file": "helm_aged_clean_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "clean",
+   "view": 0,
+   "size": [
+    115,
+    86
+   ],
+   "anchor": [
+    54,
+    56
+   ]
+  },
+  {
+   "file": "helm_glow_clean_v0.png",
+   "kind": "glow",
+   "name": "on",
+   "state": "clean",
+   "view": 0,
+   "size": [
+    115,
+    86
+   ],
+   "anchor": [
+    54,
+    56
+   ]
+  },
+  {
+   "file": "helm_aged_fixed_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "fixed",
+   "view": 0,
+   "size": [
+    115,
+    86
+   ],
+   "anchor": [
+    54,
+    56
+   ]
+  },
+  {
+   "file": "helm_glow_fixed_v0.png",
+   "kind": "glow",
+   "name": "on",
+   "state": "fixed",
+   "view": 0,
+   "size": [
+    115,
+    86
+   ],
+   "anchor": [
+    54,
+    56
+   ]
+  }
+ ]
+}

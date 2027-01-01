@@ -1,0 +1,554 @@
+{
+ "name": "wall",
+ "footprint": [
+  1,
+  1
+ ],
+ "tile": [
+  64,
+  32
+ ],
+ "anchor": "pixel offset from top left to the ground centre of the footprint",
+ "sprites": [
+  {
+   "file": "wall_aged_plain_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "plain",
+   "view": 0,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    2,
+    63
+   ]
+  },
+  {
+   "file": "wall_worn_plain_v0.png",
+   "kind": "sprite",
+   "name": "worn",
+   "state": "plain",
+   "view": 0,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    2,
+    63
+   ]
+  },
+  {
+   "file": "wall_clean_plain_v0.png",
+   "kind": "sprite",
+   "name": "clean",
+   "state": "plain",
+   "view": 0,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    2,
+    63
+   ]
+  },
+  {
+   "file": "wall_aged_ribbed_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "ribbed",
+   "view": 0,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    2,
+    63
+   ]
+  },
+  {
+   "file": "wall_worn_ribbed_v0.png",
+   "kind": "sprite",
+   "name": "worn",
+   "state": "ribbed",
+   "view": 0,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    2,
+    63
+   ]
+  },
+  {
+   "file": "wall_clean_ribbed_v0.png",
+   "kind": "sprite",
+   "name": "clean",
+   "state": "ribbed",
+   "view": 0,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    2,
+    63
+   ]
+  },
+  {
+   "file": "wall_aged_breach_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "breach",
+   "view": 0,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    2,
+    63
+   ]
+  },
+  {
+   "file": "wall_worn_breach_v0.png",
+   "kind": "sprite",
+   "name": "worn",
+   "state": "breach",
+   "view": 0,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    2,
+    63
+   ]
+  },
+  {
+   "file": "wall_clean_breach_v0.png",
+   "kind": "sprite",
+   "name": "clean",
+   "state": "breach",
+   "view": 0,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    2,
+    63
+   ]
+  },
+  {
+   "file": "wall_aged_patched_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "patched",
+   "view": 0,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    2,
+    63
+   ]
+  },
+  {
+   "file": "wall_worn_patched_v0.png",
+   "kind": "sprite",
+   "name": "worn",
+   "state": "patched",
+   "view": 0,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    2,
+    63
+   ]
+  },
+  {
+   "file": "wall_clean_patched_v0.png",
+   "kind": "sprite",
+   "name": "clean",
+   "state": "patched",
+   "view": 0,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    2,
+    63
+   ]
+  },
+  {
+   "file": "wall_aged_window_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "window",
+   "view": 0,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    2,
+    63
+   ]
+  },
+  {
+   "file": "wall_worn_window_v0.png",
+   "kind": "sprite",
+   "name": "worn",
+   "state": "window",
+   "view": 0,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    2,
+    63
+   ]
+  },
+  {
+   "file": "wall_clean_window_v0.png",
+   "kind": "sprite",
+   "name": "clean",
+   "state": "window",
+   "view": 0,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    2,
+    63
+   ]
+  },
+  {
+   "file": "wall_aged_low_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "low",
+   "view": 0,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    2,
+    63
+   ]
+  },
+  {
+   "file": "wall_worn_low_v0.png",
+   "kind": "sprite",
+   "name": "worn",
+   "state": "low",
+   "view": 0,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    2,
+    63
+   ]
+  },
+  {
+   "file": "wall_clean_low_v0.png",
+   "kind": "sprite",
+   "name": "clean",
+   "state": "low",
+   "view": 0,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    2,
+    63
+   ]
+  },
+  {
+   "file": "wall_aged_plain_v3.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "plain",
+   "view": 3,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    35,
+    63
+   ]
+  },
+  {
+   "file": "wall_worn_plain_v3.png",
+   "kind": "sprite",
+   "name": "worn",
+   "state": "plain",
+   "view": 3,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    35,
+    63
+   ]
+  },
+  {
+   "file": "wall_clean_plain_v3.png",
+   "kind": "sprite",
+   "name": "clean",
+   "state": "plain",
+   "view": 3,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    35,
+    63
+   ]
+  },
+  {
+   "file": "wall_aged_ribbed_v3.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "ribbed",
+   "view": 3,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    35,
+    63
+   ]
+  },
+  {
+   "file": "wall_worn_ribbed_v3.png",
+   "kind": "sprite",
+   "name": "worn",
+   "state": "ribbed",
+   "view": 3,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    35,
+    63
+   ]
+  },
+  {
+   "file": "wall_clean_ribbed_v3.png",
+   "kind": "sprite",
+   "name": "clean",
+   "state": "ribbed",
+   "view": 3,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    35,
+    63
+   ]
+  },
+  {
+   "file": "wall_aged_breach_v3.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "breach",
+   "view": 3,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    35,
+    63
+   ]
+  },
+  {
+   "file": "wall_worn_breach_v3.png",
+   "kind": "sprite",
+   "name": "worn",
+   "state": "breach",
+   "view": 3,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    35,
+    63
+   ]
+  },
+  {
+   "file": "wall_clean_breach_v3.png",
+   "kind": "sprite",
+   "name": "clean",
+   "state": "breach",
+   "view": 3,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    35,
+    63
+   ]
+  },
+  {
+   "file": "wall_aged_patched_v3.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "patched",
+   "view": 3,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    35,
+    63
+   ]
+  },
+  {
+   "file": "wall_worn_patched_v3.png",
+   "kind": "sprite",
+   "name": "worn",
+   "state": "patched",
+   "view": 3,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    35,
+    63
+   ]
+  },
+  {
+   "file": "wall_clean_patched_v3.png",
+   "kind": "sprite",
+   "name": "clean",
+   "state": "patched",
+   "view": 3,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    35,
+    63
+   ]
+  },
+  {
+   "file": "wall_aged_window_v3.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "window",
+   "view": 3,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    35,
+    63
+   ]
+  },
+  {
+   "file": "wall_worn_window_v3.png",
+   "kind": "sprite",
+   "name": "worn",
+   "state": "window",
+   "view": 3,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    35,
+    63
+   ]
+  },
+  {
+   "file": "wall_clean_window_v3.png",
+   "kind": "sprite",
+   "name": "clean",
+   "state": "window",
+   "view": 3,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    35,
+    63
+   ]
+  },
+  {
+   "file": "wall_aged_low_v3.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "low",
+   "view": 3,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    35,
+    63
+   ]
+  },
+  {
+   "file": "wall_worn_low_v3.png",
+   "kind": "sprite",
+   "name": "worn",
+   "state": "low",
+   "view": 3,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    35,
+    63
+   ]
+  },
+  {
+   "file": "wall_clean_low_v3.png",
+   "kind": "sprite",
+   "name": "clean",
+   "state": "low",
+   "view": 3,
+   "size": [
+    37,
+    64
+   ],
+   "anchor": [
+    35,
+    63
+   ]
+  }
+ ]
+}

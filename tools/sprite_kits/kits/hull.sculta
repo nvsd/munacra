@@ -1,0 +1,18 @@
+# +X runs down-left on screen, +Y down-right, Z up. 1 unit = 1 tile.
+skin = box(0.07,1.0,0.7,at=(1.0,0.5,-0.2)) | mat("steel") # when: plain, ribbed, hatch, patched
+glazed = box(0.07,1.0,0.62,at=(1.0,0.5,-0.24)) | mat("steel") # when: windshield
+ledge = box(0.07,1.0,0.27,at=(1.0,0.5,0.13)) | mat("steel") # when: ledge
+ripped = extrude2d([(0,-0.55),(1,-0.55),(1,0.15),(0.8,0.1),(0.72,-0.06),(0.64,0.05),(0.52,-0.2),(0.42,-0.05),(0.34,-0.14),(0.26,0.06),(0.16,0.15),(0,0.15)],0.965,1.035,plane="yz") | mat("steel") # when: torn
+shards = union([box(0.03,0.09,0.17) | rot(18,-30,0) | move(1.05,0.4,-0.02), box(0.03,0.08,0.18) | rot(-22,-35,0) | move(1.05,0.66,0.02), box(0.03,0.07,0.12) | rot(5,-30,0) | move(1.05,0.53,-0.12)]) | mat("rust") # when: torn
+cap = box(0.12,1.0,0.07,at=(1.0,0.5,0.14)) | mat("iron") # when: plain, ribbed, patched
+ledgecap = box(0.14,1.0,0.06,at=(1.0,0.5,0.27)) | mat("iron") # when: ledge
+keel = box(0.1,1.0,0.07,at=(1.01,0.5,-0.52)) | mat("iron") # when: plain, ribbed, hatch, patched, torn, windshield
+ribs = union([box(0.05,0.07,0.66,at=(1.045,y,-0.2)) for y in [0.24,0.76]]) | mat("iron") # when: ribbed
+studs = union([box(0.03,0.03,0.6,at=(1.04,y,-0.2)) for y in [0.24,0.76]]) | mat("iron") # when: plain, hatch, windshield
+seam = box(0.01,1.0,0.016,at=(1.037,0.5,-0.24)) | mat("dark") # when: plain, windshield, hatch
+patch = box(0.03,0.64,0.44,at=(1.05,0.52,-0.1)) | mat("teal") # when: patched
+weld = union([box(0.035,0.68,0.025,at=(1.055,0.52,z)) for z in [-0.33,0.125]]) | mat("brass") # when: patched
+warnA = union([box(0.05,0.1,0.07,at=(1.02,y,0.1)) for y in [0.05,0.25,0.45,0.65,0.85]]) | mat("warn") # when: hatch
+warnB = union([box(0.05,0.1,0.07,at=(1.02,y,0.1)) for y in [0.15,0.35,0.55,0.75,0.95]]) | mat("rubber") # when: hatch
+pane = box(0.02,0.94,0.38,at=(1.0,0.5,0.25)) | mat("glass") # when: windshield
+sash = union([box(0.09,1.0,0.06,at=(1.0,0.5,z)) for z in [0.06,0.46]] + [box(0.09,0.05,0.42,at=(1.0,y,0.26)) for y in [0.025,0.975]]) | mat("iron") # when: windshield

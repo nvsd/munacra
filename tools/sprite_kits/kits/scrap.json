@@ -1,0 +1,23 @@
+{
+  "name": "scrap",
+  "style": "style.json",
+  "model": "scrap.sculta",
+  "footprint": [
+    2,
+    2
+  ],
+  "height": 0.3,
+  "states": {
+    "large": {},
+    "small": {}
+  },
+  "looks": {
+    "aged": {
+      "seed": 7,
+      "wear": {
+        "steel": 0.6,
+        "iron": 0.58
+      }
+    }
+  }
+}

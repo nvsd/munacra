@@ -1,0 +1,23 @@
+{
+  "name": "locker",
+  "style": "style.json",
+  "model": "locker.sculta",
+  "footprint": [1, 1],
+  "offset": [0.16, 0.16],
+  "height": 1.4,
+  "views": [0],
+  "states": {
+    "closed": {"swing": 0},
+    "open": {"swing": 100},
+    "looted": {"swing": 100}
+  },
+  "looks": {
+    "plain": {"seed": 11, "wear": {"steel": 0.46}},
+    "teal": {"seed": 31, "wear": {"steel": 0.48}, "swap": {"steel": "teal"}},
+    "rusted": {"seed": 23, "wear": {"steel": 0.66}}
+  },
+  "decals": {
+    "04": {"text": "04", "on": {"closed": {"at": [0.385, 0.13, 0.8], "normal": "x"}}},
+    "17": {"text": "17", "on": {"closed": {"at": [0.385, 0.13, 0.8], "normal": "x"}}}
+  }
+}

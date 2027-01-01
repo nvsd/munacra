@@ -1,0 +1,23 @@
+# +X runs down-left on screen, +Y down-right, Z up. 1 unit = 1 tile.
+plinth = box(2.94,0.62,0.09,at=(1.5,0.62,0.045)) | mat("iron")
+body = box(2.84,0.5,0.56,at=(1.5,0.64,0.34)) | mat("steel")
+desk = extrude2d([(0.3,0.5),(0.3,0.56),(0.72,0.74),(0.9,0.74),(0.9,0.5)],0.08,2.92,plane="yz") | mat("steel")
+inset = extrude2d([(0.34,0.56),(0.34,0.6),(0.7,0.752),(0.7,0.7)],0.18,2.82,plane="yz") | mat("dark")
+ends = union([box(0.06,0.66,0.72,at=(x,0.6,0.38)) for x in [0.07,2.93]]) | mat("iron")
+hoods = union([box(0.5,0.16,0.3,at=(x,0.82,0.86)) | bevel(top_rim,0.05) for x in [0.5,1.5,2.5]]) | mat("steel")
+lit = union([box(0.38,0.02,0.2,at=(x,0.735,0.88)) for x in [0.5,1.5,2.5]]) | mat("screen") # when: fixed
+one = box(0.38,0.02,0.2,at=(1.5,0.735,0.88)) | mat("screen") # when: broken, clean
+spill = union([box(0.34,0.2,0.012) | rot(23,0,0) | move(x,0.56,0.7) for x in [0.5,1.5,2.5]]) | mat("screen") # when: fixed
+spill1 = box(0.34,0.16,0.012) | rot(23,0,0) | move(1.5,0.58,0.71) | mat("screen") # when: broken, clean
+deadpad = union([box(0.34,0.2,0.012) | rot(23,0,0) | move(x,0.56,0.7) for x in [0.5,2.5]]) | mat("blank") # when: broken, clean
+keys = union([box(0.05,0.05,0.025) | rot(23,0,0) | move(x,y,0.6+(y-0.38)*0.43) for x in [0.84,0.94,1.04,1.96,2.06,2.16] for y in [0.42,0.52,0.62]]) | mat("warn") # when: fixed
+fewkeys = union([box(0.05,0.05,0.025) | rot(23,0,0) | move(x,y,0.6+(y-0.38)*0.43) for (x,y) in [(0.84,0.42),(1.04,0.62),(2.06,0.52),(2.16,0.42)]]) | mat("warn") # when: broken, clean
+levers = union([cyl(0.018,0.16,at=(x,0.8,0.82)) for x in [0.92,1.02,1.98,2.1]]) | mat("iron") # when: clean, fixed
+knobs = union([sphere(0.035) | move(x,0.8,0.91) for x in [0.92,1.02,1.98,2.1]]) | mat("red") # when: clean, fixed
+plates = union([box(0.6,0.03,0.38,at=(x,0.9,0.34)) for x in [0.5,2.5]]) | mat("steel")
+cover = box(0.7,0.03,0.38,at=(1.5,0.9,0.34)) | mat("steel") # when: fixed
+gap = box(0.7,0.02,0.38,at=(1.5,0.893,0.34)) | mat("dark") # when: broken, clean
+hanging = box(0.7,0.03,0.34) | rot(0,16,0) | move(1.42,0.97,0.2) | mat("steel") # when: broken
+guts = union([tube([(1.25,0.91,0.5),(1.3,0.96,0.3),(1.45,0.95,0.24),(1.55,0.91,0.46)],r=0.02), tube([(1.5,0.91,0.5),(1.62,0.97,0.28),(1.76,0.91,0.44)],r=0.02)]) | mat("red") # when: broken, clean
+slots = union([box(0.26,0.02,0.025,at=(x,0.922,z)) for x in [0.4,2.6] for z in [0.24,0.31,0.38,0.45]]) | mat("dark")
+ribs = union([box(0.06,0.05,0.56,at=(x,0.9,0.34)) for x in [0.98,2.02]]) | mat("iron")

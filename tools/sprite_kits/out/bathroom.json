@@ -1,0 +1,74 @@
+{
+ "name": "bathroom",
+ "footprint": [
+  1,
+  2
+ ],
+ "tile": [
+  64,
+  32
+ ],
+ "anchor": "pixel offset from top left to the ground centre of the footprint",
+ "sprites": [
+  {
+   "file": "bathroom_aged_broken_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "broken",
+   "view": 0,
+   "size": [
+    60,
+    69
+   ],
+   "anchor": [
+    32,
+    64
+   ]
+  },
+  {
+   "file": "bathroom_aged_clean_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "clean",
+   "view": 0,
+   "size": [
+    60,
+    69
+   ],
+   "anchor": [
+    32,
+    64
+   ]
+  },
+  {
+   "file": "bathroom_aged_fixed_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "fixed",
+   "view": 0,
+   "size": [
+    60,
+    69
+   ],
+   "anchor": [
+    32,
+    64
+   ]
+  },
+  {
+   "file": "bathroom_aged_searched_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "searched",
+   "view": 0,
+   "size": [
+    60,
+    69
+   ],
+   "anchor": [
+    32,
+    64
+   ]
+  }
+ ]
+}

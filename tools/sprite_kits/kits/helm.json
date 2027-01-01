@@ -1,0 +1,37 @@
+{
+  "name": "helm",
+  "style": "style.json",
+  "model": "helm.sculta",
+  "footprint": [
+    3,
+    1
+  ],
+  "height": 1.15,
+  "states": {
+    "broken": {
+      "grime": 0.52,
+      "moss": 0.13
+    },
+    "clean": {
+      "wear": -0.2,
+      "grime": 0.25
+    },
+    "fixed": {
+      "wear": -0.24,
+      "grime": 0
+    }
+  },
+  "looks": {
+    "aged": {
+      "seed": 7,
+      "wear": {
+        "steel": 0.5,
+        "iron": 0.44
+      }
+    }
+  },
+  "glow": [
+    "screen"
+  ],
+  "bleed": 0.06
+}

@@ -1,0 +1,299 @@
+{
+ "name": "locker",
+ "footprint": [
+  1,
+  1
+ ],
+ "tile": [
+  64,
+  32
+ ],
+ "anchor": "pixel offset from top left to the ground centre of the footprint",
+ "sprites": [
+  {
+   "file": "locker_plain_broken_v0.png",
+   "kind": "sprite",
+   "name": "plain",
+   "state": "broken",
+   "view": 0,
+   "size": [
+    42,
+    64
+   ],
+   "anchor": [
+    26,
+    61
+   ]
+  },
+  {
+   "file": "locker_teal_broken_v0.png",
+   "kind": "sprite",
+   "name": "teal",
+   "state": "broken",
+   "view": 0,
+   "size": [
+    42,
+    64
+   ],
+   "anchor": [
+    26,
+    61
+   ]
+  },
+  {
+   "file": "locker_rusted_broken_v0.png",
+   "kind": "sprite",
+   "name": "rusted",
+   "state": "broken",
+   "view": 0,
+   "size": [
+    42,
+    64
+   ],
+   "anchor": [
+    26,
+    61
+   ]
+  },
+  {
+   "file": "locker_plain_closed_v0.png",
+   "kind": "sprite",
+   "name": "plain",
+   "state": "closed",
+   "view": 0,
+   "size": [
+    42,
+    64
+   ],
+   "anchor": [
+    26,
+    61
+   ]
+  },
+  {
+   "file": "locker_teal_closed_v0.png",
+   "kind": "sprite",
+   "name": "teal",
+   "state": "closed",
+   "view": 0,
+   "size": [
+    42,
+    64
+   ],
+   "anchor": [
+    26,
+    61
+   ]
+  },
+  {
+   "file": "locker_rusted_closed_v0.png",
+   "kind": "sprite",
+   "name": "rusted",
+   "state": "closed",
+   "view": 0,
+   "size": [
+    42,
+    64
+   ],
+   "anchor": [
+    26,
+    61
+   ]
+  },
+  {
+   "file": "locker_decal-04_closed_v0.png",
+   "kind": "decal",
+   "name": "04",
+   "state": "closed",
+   "view": 0,
+   "size": [
+    42,
+    64
+   ],
+   "anchor": [
+    26,
+    61
+   ]
+  },
+  {
+   "file": "locker_decal-17_closed_v0.png",
+   "kind": "decal",
+   "name": "17",
+   "state": "closed",
+   "view": 0,
+   "size": [
+    42,
+    64
+   ],
+   "anchor": [
+    26,
+    61
+   ]
+  },
+  {
+   "file": "locker_plain_open_v0.png",
+   "kind": "sprite",
+   "name": "plain",
+   "state": "open",
+   "view": 0,
+   "size": [
+    42,
+    64
+   ],
+   "anchor": [
+    26,
+    61
+   ]
+  },
+  {
+   "file": "locker_teal_open_v0.png",
+   "kind": "sprite",
+   "name": "teal",
+   "state": "open",
+   "view": 0,
+   "size": [
+    42,
+    64
+   ],
+   "anchor": [
+    26,
+    61
+   ]
+  },
+  {
+   "file": "locker_rusted_open_v0.png",
+   "kind": "sprite",
+   "name": "rusted",
+   "state": "open",
+   "view": 0,
+   "size": [
+    42,
+    64
+   ],
+   "anchor": [
+    26,
+    61
+   ]
+  },
+  {
+   "file": "locker_plain_looted_v0.png",
+   "kind": "sprite",
+   "name": "plain",
+   "state": "looted",
+   "view": 0,
+   "size": [
+    42,
+    64
+   ],
+   "anchor": [
+    26,
+    61
+   ]
+  },
+  {
+   "file": "locker_teal_looted_v0.png",
+   "kind": "sprite",
+   "name": "teal",
+   "state": "looted",
+   "view": 0,
+   "size": [
+    42,
+    64
+   ],
+   "anchor": [
+    26,
+    61
+   ]
+  },
+  {
+   "file": "locker_rusted_looted_v0.png",
+   "kind": "sprite",
+   "name": "rusted",
+   "state": "looted",
+   "view": 0,
+   "size": [
+    42,
+    64
+   ],
+   "anchor": [
+    26,
+    61
+   ]
+  },
+  {
+   "file": "locker_plain_fixed_v0.png",
+   "kind": "sprite",
+   "name": "plain",
+   "state": "fixed",
+   "view": 0,
+   "size": [
+    42,
+    64
+   ],
+   "anchor": [
+    26,
+    61
+   ]
+  },
+  {
+   "file": "locker_teal_fixed_v0.png",
+   "kind": "sprite",
+   "name": "teal",
+   "state": "fixed",
+   "view": 0,
+   "size": [
+    42,
+    64
+   ],
+   "anchor": [
+    26,
+    61
+   ]
+  },
+  {
+   "file": "locker_rusted_fixed_v0.png",
+   "kind": "sprite",
+   "name": "rusted",
+   "state": "fixed",
+   "view": 0,
+   "size": [
+    42,
+    64
+   ],
+   "anchor": [
+    26,
+    61
+   ]
+  },
+  {
+   "file": "locker_decal-04_fixed_v0.png",
+   "kind": "decal",
+   "name": "04",
+   "state": "fixed",
+   "view": 0,
+   "size": [
+    42,
+    64
+   ],
+   "anchor": [
+    26,
+    61
+   ]
+  },
+  {
+   "file": "locker_decal-17_fixed_v0.png",
+   "kind": "decal",
+   "name": "17",
+   "state": "fixed",
+   "view": 0,
+   "size": [
+    42,
+    64
+   ],
+   "anchor": [
+    26,
+    61
+   ]
+  }
+ ]
+}

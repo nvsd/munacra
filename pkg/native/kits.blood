@@ -1,0 +1,192 @@
+namespace munacra_native
+
+// Written by tools/sprite_kits/install.py: sizes and anchors in points. Do not edit.
+const K_BATHROOM_AGED_BROKEN_0: u64 = 0
+const K_BED_AGED_BROKEN_0: u64 = 1
+const K_CORE_AGED_BROKEN_0: u64 = 2
+const K_CORE_AGED_CLEAN_0: u64 = 3
+const K_CORE_AGED_FIXED_0: u64 = 4
+const K_CORE_GLOW_BROKEN_0: u64 = 5
+const K_CORE_GLOW_CLEAN_0: u64 = 6
+const K_CORE_GLOW_FIXED_0: u64 = 7
+const K_CRATE_AGED_SHUT_0: u64 = 8
+const K_CRATE_BURIED_AGED_SHUT_0: u64 = 9
+const K_CRATE_SMALL_AGED_BROKEN_0: u64 = 10
+const K_CRATE_SMALL_AGED_SHUT_0: u64 = 11
+const K_CRATE_SMALL_AGED_SHUT_3: u64 = 12
+const K_DECK_AGED_GRATE_0: u64 = 13
+const K_DECK_AGED_GRATE_HOLED_0: u64 = 14
+const K_DECK_AGED_GRATE_MOSSY_0: u64 = 15
+const K_DECK_AGED_HOLED_0: u64 = 16
+const K_DECK_AGED_MOSSY_0: u64 = 17
+const K_DECK_AGED_PANEL_0: u64 = 18
+const K_DECK_AGED_PLATE_0: u64 = 19
+const K_DECK_WORN_GRATE_0: u64 = 20
+const K_DECK_WORN_GRATE_HOLED_0: u64 = 21
+const K_DECK_WORN_GRATE_MOSSY_0: u64 = 22
+const K_DECK_WORN_HOLED_0: u64 = 23
+const K_DECK_WORN_MOSSY_0: u64 = 24
+const K_DECK_WORN_PANEL_0: u64 = 25
+const K_DECK_WORN_PLATE_0: u64 = 26
+const K_DESK_AGED_BROKEN_0: u64 = 27
+const K_DINING_AGED_BROKEN_0: u64 = 28
+const K_HELM_AGED_BROKEN_0: u64 = 29
+const K_HELM_AGED_CLEAN_0: u64 = 30
+const K_HELM_AGED_FIXED_0: u64 = 31
+const K_HELM_GLOW_BROKEN_0: u64 = 32
+const K_HELM_GLOW_CLEAN_0: u64 = 33
+const K_HELM_GLOW_FIXED_0: u64 = 34
+const K_HULL_AGED_HATCH_0: u64 = 35
+const K_HULL_AGED_LEDGE_3: u64 = 36
+const K_HULL_AGED_PATCHED_3: u64 = 37
+const K_HULL_AGED_PLAIN_0: u64 = 38
+const K_HULL_AGED_PLAIN_3: u64 = 39
+const K_HULL_AGED_RIBBED_0: u64 = 40
+const K_HULL_AGED_RIBBED_3: u64 = 41
+const K_HULL_AGED_TORN_3: u64 = 42
+const K_HULL_AGED_WINDSHIELD_3: u64 = 43
+const K_HULL_WORN_HATCH_0: u64 = 44
+const K_HULL_WORN_LEDGE_3: u64 = 45
+const K_HULL_WORN_PLAIN_0: u64 = 46
+const K_HULL_WORN_PLAIN_3: u64 = 47
+const K_HULL_WORN_RIBBED_0: u64 = 48
+const K_HULL_WORN_RIBBED_3: u64 = 49
+const K_HULL_WORN_WINDSHIELD_3: u64 = 50
+const K_KITCHEN_AGED_BROKEN_0: u64 = 51
+const K_LAMP_AGED_BROKEN_0: u64 = 52
+const K_LAMP_AGED_BROKEN_3: u64 = 53
+const K_LAMP_AGED_CLEAN_0: u64 = 54
+const K_LAMP_AGED_CLEAN_3: u64 = 55
+const K_LAMP_GLOW_BROKEN_0: u64 = 56
+const K_LAMP_GLOW_BROKEN_3: u64 = 57
+const K_LAMP_GLOW_FIXED_0: u64 = 58
+const K_LAMP_GLOW_FIXED_3: u64 = 59
+const K_LOCKER_DECAL_04_CLOSED_0: u64 = 60
+const K_LOCKER_DECAL_17_CLOSED_0: u64 = 61
+const K_LOCKER_PLAIN_CLOSED_0: u64 = 62
+const K_LOCKER_RUSTED_OPEN_0: u64 = 63
+const K_LOCKER_TEAL_BROKEN_0: u64 = 64
+const K_LOCKER_TEAL_CLOSED_0: u64 = 65
+const K_POD_AGED_BROKEN_0: u64 = 66
+const K_POD_AGED_SEALED_0: u64 = 67
+const K_POD_GLOW_SEALED_0: u64 = 68
+const K_RAILING_AGED_FOUND_0: u64 = 69
+const K_RAMP_AGED_BROKEN_0: u64 = 70
+const K_SCRAP_AGED_LARGE_0: u64 = 71
+const K_SCRAP_AGED_SMALL_0: u64 = 72
+const K_SHOWER_AGED_BROKEN_0: u64 = 73
+const K_WALL_AGED_BREACH_0: u64 = 74
+const K_WALL_AGED_BREACH_3: u64 = 75
+const K_WALL_AGED_LOW_0: u64 = 76
+const K_WALL_AGED_LOW_3: u64 = 77
+const K_WALL_AGED_PATCHED_0: u64 = 78
+const K_WALL_AGED_PATCHED_3: u64 = 79
+const K_WALL_AGED_PLAIN_0: u64 = 80
+const K_WALL_AGED_PLAIN_3: u64 = 81
+const K_WALL_AGED_RIBBED_0: u64 = 82
+const K_WALL_AGED_RIBBED_3: u64 = 83
+const K_WALL_AGED_WINDOW_0: u64 = 84
+const K_WALL_AGED_WINDOW_3: u64 = 85
+const K_WALL_WORN_PLAIN_0: u64 = 86
+const K_WALL_WORN_PLAIN_3: u64 = 87
+const K_WALL_WORN_RIBBED_0: u64 = 88
+const K_WALL_WORN_RIBBED_3: u64 = 89
+const K_WALL_WORN_WINDOW_0: u64 = 90
+const K_WALL_WORN_WINDOW_3: u64 = 91
+
+fn load_kits(host: u64) -> Vec<Spr> needs { ui.WindowHost, std.os.Libc } {
+    let v: Vec<Spr> = Vec.new()
+    v.push(spr(host, "assets/kit/bathroom_aged_broken_v0.png", 82.500, 94.875, 44.000, 88.000))
+    v.push(spr(host, "assets/kit/bed_aged_broken_v0.png", 107.250, 81.125, 49.500, 56.375))
+    v.push(spr(host, "assets/kit/core_aged_broken_v0.png", 160.875, 145.750, 81.125, 114.125))
+    v.push(spr(host, "assets/kit/core_aged_clean_v0.png", 160.875, 145.750, 81.125, 114.125))
+    v.push(spr(host, "assets/kit/core_aged_fixed_v0.png", 160.875, 145.750, 81.125, 114.125))
+    v.push(spr(host, "assets/kit/core_glow_broken_v0.png", 160.875, 145.750, 81.125, 114.125))
+    v.push(spr(host, "assets/kit/core_glow_clean_v0.png", 160.875, 145.750, 81.125, 114.125))
+    v.push(spr(host, "assets/kit/core_glow_fixed_v0.png", 160.875, 145.750, 81.125, 114.125))
+    v.push(spr(host, "assets/kit/crate_aged_shut_v0.png", 59.125, 71.500, 30.250, 57.750))
+    v.push(spr(host, "assets/kit/crate-buried_aged_shut_v0.png", 53.625, 59.125, 28.875, 46.750))
+    v.push(spr(host, "assets/kit/crate-small_aged_broken_v0.png", 41.250, 49.500, 22.000, 39.875))
+    v.push(spr(host, "assets/kit/crate-small_aged_shut_v0.png", 41.250, 49.500, 22.000, 39.875))
+    v.push(spr(host, "assets/kit/crate-small_aged_shut_v3.png", 42.625, 41.250, 22.000, 31.625))
+    v.push(spr(host, "assets/kit/deck_aged_grate_v0.png", 88.000, 45.375, 44.000, 22.000))
+    v.push(spr(host, "assets/kit/deck_aged_grate-holed_v0.png", 88.000, 45.375, 44.000, 22.000))
+    v.push(spr(host, "assets/kit/deck_aged_grate-mossy_v0.png", 88.000, 45.375, 44.000, 22.000))
+    v.push(spr(host, "assets/kit/deck_aged_holed_v0.png", 88.000, 45.375, 44.000, 22.000))
+    v.push(spr(host, "assets/kit/deck_aged_mossy_v0.png", 88.000, 45.375, 44.000, 22.000))
+    v.push(spr(host, "assets/kit/deck_aged_panel_v0.png", 88.000, 45.375, 44.000, 22.000))
+    v.push(spr(host, "assets/kit/deck_aged_plate_v0.png", 88.000, 45.375, 44.000, 22.000))
+    v.push(spr(host, "assets/kit/deck_worn_grate_v0.png", 88.000, 45.375, 44.000, 22.000))
+    v.push(spr(host, "assets/kit/deck_worn_grate-holed_v0.png", 88.000, 45.375, 44.000, 22.000))
+    v.push(spr(host, "assets/kit/deck_worn_grate-mossy_v0.png", 88.000, 45.375, 44.000, 22.000))
+    v.push(spr(host, "assets/kit/deck_worn_holed_v0.png", 88.000, 45.375, 44.000, 22.000))
+    v.push(spr(host, "assets/kit/deck_worn_mossy_v0.png", 88.000, 45.375, 44.000, 22.000))
+    v.push(spr(host, "assets/kit/deck_worn_panel_v0.png", 88.000, 45.375, 44.000, 22.000))
+    v.push(spr(host, "assets/kit/deck_worn_plate_v0.png", 88.000, 45.375, 44.000, 22.000))
+    v.push(spr(host, "assets/kit/desk_aged_broken_v0.png", 66.000, 77.000, 39.875, 63.250))
+    v.push(spr(host, "assets/kit/dining_aged_broken_v0.png", 114.125, 99.000, 55.000, 67.375))
+    v.push(spr(host, "assets/kit/helm_aged_broken_v0.png", 158.125, 118.250, 74.250, 77.000))
+    v.push(spr(host, "assets/kit/helm_aged_clean_v0.png", 158.125, 118.250, 74.250, 77.000))
+    v.push(spr(host, "assets/kit/helm_aged_fixed_v0.png", 158.125, 118.250, 74.250, 77.000))
+    v.push(spr(host, "assets/kit/helm_glow_broken_v0.png", 158.125, 118.250, 74.250, 77.000))
+    v.push(spr(host, "assets/kit/helm_glow_clean_v0.png", 158.125, 118.250, 74.250, 77.000))
+    v.push(spr(host, "assets/kit/helm_glow_fixed_v0.png", 158.125, 118.250, 74.250, 77.000))
+    v.push(spr(host, "assets/kit/hull_aged_hatch_v0.png", 49.500, 81.125, 46.750, 27.500))
+    v.push(spr(host, "assets/kit/hull_aged_ledge_v3.png", 49.500, 81.125, 2.750, 27.500))
+    v.push(spr(host, "assets/kit/hull_aged_patched_v3.png", 49.500, 81.125, 2.750, 27.500))
+    v.push(spr(host, "assets/kit/hull_aged_plain_v0.png", 49.500, 81.125, 46.750, 27.500))
+    v.push(spr(host, "assets/kit/hull_aged_plain_v3.png", 49.500, 81.125, 2.750, 27.500))
+    v.push(spr(host, "assets/kit/hull_aged_ribbed_v0.png", 49.500, 81.125, 46.750, 27.500))
+    v.push(spr(host, "assets/kit/hull_aged_ribbed_v3.png", 49.500, 81.125, 2.750, 27.500))
+    v.push(spr(host, "assets/kit/hull_aged_torn_v3.png", 49.500, 81.125, 2.750, 27.500))
+    v.push(spr(host, "assets/kit/hull_aged_windshield_v3.png", 49.500, 81.125, 2.750, 27.500))
+    v.push(spr(host, "assets/kit/hull_worn_hatch_v0.png", 49.500, 81.125, 46.750, 27.500))
+    v.push(spr(host, "assets/kit/hull_worn_ledge_v3.png", 49.500, 81.125, 2.750, 27.500))
+    v.push(spr(host, "assets/kit/hull_worn_plain_v0.png", 49.500, 81.125, 46.750, 27.500))
+    v.push(spr(host, "assets/kit/hull_worn_plain_v3.png", 49.500, 81.125, 2.750, 27.500))
+    v.push(spr(host, "assets/kit/hull_worn_ribbed_v0.png", 49.500, 81.125, 46.750, 27.500))
+    v.push(spr(host, "assets/kit/hull_worn_ribbed_v3.png", 49.500, 81.125, 2.750, 27.500))
+    v.push(spr(host, "assets/kit/hull_worn_windshield_v3.png", 49.500, 81.125, 2.750, 27.500))
+    v.push(spr(host, "assets/kit/kitchen_aged_broken_v0.png", 143.000, 123.750, 68.750, 93.500))
+    v.push(spr(host, "assets/kit/lamp_aged_broken_v0.png", 22.000, 28.875, -5.500, 68.750))
+    v.push(spr(host, "assets/kit/lamp_aged_broken_v3.png", 22.000, 28.875, 27.500, 68.750))
+    v.push(spr(host, "assets/kit/lamp_aged_clean_v0.png", 22.000, 28.875, -5.500, 68.750))
+    v.push(spr(host, "assets/kit/lamp_aged_clean_v3.png", 22.000, 28.875, 27.500, 68.750))
+    v.push(spr(host, "assets/kit/lamp_glow_broken_v0.png", 22.000, 28.875, -5.500, 68.750))
+    v.push(spr(host, "assets/kit/lamp_glow_broken_v3.png", 22.000, 28.875, 27.500, 68.750))
+    v.push(spr(host, "assets/kit/lamp_glow_fixed_v0.png", 22.000, 28.875, -5.500, 68.750))
+    v.push(spr(host, "assets/kit/lamp_glow_fixed_v3.png", 22.000, 28.875, 27.500, 68.750))
+    v.push(spr(host, "assets/kit/locker_decal-04_closed_v0.png", 57.750, 88.000, 35.750, 83.875))
+    v.push(spr(host, "assets/kit/locker_decal-17_closed_v0.png", 57.750, 88.000, 35.750, 83.875))
+    v.push(spr(host, "assets/kit/locker_plain_closed_v0.png", 57.750, 88.000, 35.750, 83.875))
+    v.push(spr(host, "assets/kit/locker_rusted_open_v0.png", 57.750, 88.000, 35.750, 83.875))
+    v.push(spr(host, "assets/kit/locker_teal_broken_v0.png", 57.750, 88.000, 35.750, 83.875))
+    v.push(spr(host, "assets/kit/locker_teal_closed_v0.png", 57.750, 88.000, 35.750, 83.875))
+    v.push(spr(host, "assets/kit/pod_aged_broken_v0.png", 81.125, 116.875, 49.500, 100.375))
+    v.push(spr(host, "assets/kit/pod_aged_sealed_v0.png", 81.125, 116.875, 49.500, 100.375))
+    v.push(spr(host, "assets/kit/pod_glow_sealed_v0.png", 81.125, 116.875, 49.500, 100.375))
+    v.push(spr(host, "assets/kit/railing_aged_found_v0.png", 77.000, 64.625, 50.875, 48.125))
+    v.push(spr(host, "assets/kit/ramp_aged_broken_v0.png", 112.750, 89.375, 49.500, 34.375))
+    v.push(spr(host, "assets/kit/scrap_aged_large_v0.png", 129.250, 67.375, 64.625, 35.750))
+    v.push(spr(host, "assets/kit/scrap_aged_small_v0.png", 129.250, 67.375, 64.625, 35.750))
+    v.push(spr(host, "assets/kit/shower_aged_broken_v0.png", 99.000, 118.250, 39.875, 99.000))
+    v.push(spr(host, "assets/kit/wall_aged_breach_v0.png", 50.875, 88.000, 2.750, 86.625))
+    v.push(spr(host, "assets/kit/wall_aged_breach_v3.png", 50.875, 88.000, 48.125, 86.625))
+    v.push(spr(host, "assets/kit/wall_aged_low_v0.png", 50.875, 88.000, 2.750, 86.625))
+    v.push(spr(host, "assets/kit/wall_aged_low_v3.png", 50.875, 88.000, 48.125, 86.625))
+    v.push(spr(host, "assets/kit/wall_aged_patched_v0.png", 50.875, 88.000, 2.750, 86.625))
+    v.push(spr(host, "assets/kit/wall_aged_patched_v3.png", 50.875, 88.000, 48.125, 86.625))
+    v.push(spr(host, "assets/kit/wall_aged_plain_v0.png", 50.875, 88.000, 2.750, 86.625))
+    v.push(spr(host, "assets/kit/wall_aged_plain_v3.png", 50.875, 88.000, 48.125, 86.625))
+    v.push(spr(host, "assets/kit/wall_aged_ribbed_v0.png", 50.875, 88.000, 2.750, 86.625))
+    v.push(spr(host, "assets/kit/wall_aged_ribbed_v3.png", 50.875, 88.000, 48.125, 86.625))
+    v.push(spr(host, "assets/kit/wall_aged_window_v0.png", 50.875, 88.000, 2.750, 86.625))
+    v.push(spr(host, "assets/kit/wall_aged_window_v3.png", 50.875, 88.000, 48.125, 86.625))
+    v.push(spr(host, "assets/kit/wall_worn_plain_v0.png", 50.875, 88.000, 2.750, 86.625))
+    v.push(spr(host, "assets/kit/wall_worn_plain_v3.png", 50.875, 88.000, 48.125, 86.625))
+    v.push(spr(host, "assets/kit/wall_worn_ribbed_v0.png", 50.875, 88.000, 2.750, 86.625))
+    v.push(spr(host, "assets/kit/wall_worn_ribbed_v3.png", 50.875, 88.000, 48.125, 86.625))
+    v.push(spr(host, "assets/kit/wall_worn_window_v0.png", 50.875, 88.000, 2.750, 86.625))
+    v.push(spr(host, "assets/kit/wall_worn_window_v3.png", 50.875, 88.000, 48.125, 86.625))
+    v
+}

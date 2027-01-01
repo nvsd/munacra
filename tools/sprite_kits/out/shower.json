@@ -1,0 +1,59 @@
+{
+ "name": "shower",
+ "footprint": [
+  2,
+  1
+ ],
+ "tile": [
+  64,
+  32
+ ],
+ "anchor": "pixel offset from top left to the ground centre of the footprint",
+ "sprites": [
+  {
+   "file": "shower_aged_broken_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "broken",
+   "view": 0,
+   "size": [
+    72,
+    86
+   ],
+   "anchor": [
+    29,
+    72
+   ]
+  },
+  {
+   "file": "shower_aged_clean_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "clean",
+   "view": 0,
+   "size": [
+    72,
+    86
+   ],
+   "anchor": [
+    29,
+    72
+   ]
+  },
+  {
+   "file": "shower_aged_fixed_v0.png",
+   "kind": "sprite",
+   "name": "aged",
+   "state": "fixed",
+   "view": 0,
+   "size": [
+    72,
+    86
+   ],
+   "anchor": [
+    29,
+    72
+   ]
+  }
+ ]
+}

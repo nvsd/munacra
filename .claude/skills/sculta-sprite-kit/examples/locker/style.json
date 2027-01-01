@@ -1,0 +1,12 @@
+{
+  "tile_width": 64,
+  "ramps": {
+    "steel": "171c20 272f34 3a4549 515e60 6d7977 929a92",
+    "teal":  "151d1c 23312f 344744 4b605a 667c73 8c9d90",
+    "rust":  "1e120e 38211a 553223 74482f 936442 b0875d",
+    "cloth": "2b221c 4d3f32 6f5e4a 8e7d61 ab997b c8b896",
+    "brass": "1a1412 3d2d25 5f4838 86694f ad8c69 c9ab84",
+    "dark":  "0d0c0f 0d0c0f 151318 151318 1f1c21 1f1c21",
+    "paint": "5d5f59 7d7e75 a09f92 bdbaa9 d2cebb e2dfcc"
+  }
+}

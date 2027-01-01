@@ -1,0 +1,125 @@
+namespace munacra_native
+
+// Height of the outer hull visible below the deck
+const SKIRT_H: f32 = 30.0
+
+/// Light on the outside of the hull: night sky, plus a little of whatever spills over the edge.
+fn outside_light(w: munacra_sim.World, lights: [Light], x: f32, y: f32, facing: f32) -> Lum {
+    let l = light_at(w, lights, x, y)
+    let sky: f32 = (0.84 - w.darkness.to_f32() * 0.00030) * facing
+    Lum { r: sky * 0.86 + l.r * 0.16, g: sky * 0.94 + l.g * 0.16, b: sky * 1.08 + l.b * 0.16 }
+}
+
+/// Cutaway hull on the front edges of tile (tx, ty), whose centre is at (cx, cy).
+fn push_front_hull(
+    mut images: Vec<ui.engine.ImageInst>,
+    w: munacra_sim.World,
+    lights: [Light],
+    tex: Textures,
+    tx: i64, ty: i64,
+    cx: f32, cy: f32,
+    band: u32,
+) {
+    let worn = hash3(tx, ty, 62) % 2 == 1
+    let ribbed = hash3(tx, ty, 61) % 3 == 0
+    let (fx, fy) = (tx.to_f32(), ty.to_f32())
+
+    // Bow side
+    if w.tile_at(tx + 1, ty) == munacra_sim.TILE_VOID {
+        let l = outside_light(w, lights, fx + 0.8, fy + 0.5, 0.62)
+        if w.tile_at(tx + 1, ty + 1) != munacra_sim.TILE_VOID {
+            // The deck carries on below this edge, so there is no outer hull to show
+            push_kit(mut images, tex, if worn { K_HULL_WORN_LEDGE_3 } else { K_HULL_AGED_LEDGE_3 }, cx, cy, light_at(w, lights, fx + 0.8, fy + 0.5), 0.0, band)
+        } else if w.damaged_at(tx, ty) != 0 {
+            push_kit(mut images, tex, K_HULL_AGED_TORN_3, cx, cy, l, 0.0, band)
+        } else if is_breach_site(tx, ty) {
+            push_kit(mut images, tex, K_HULL_AGED_PATCHED_3, cx, cy, l, 0.0, band)
+        } else if w.has_windshield_se(tx, ty) {
+            push_kit(mut images, tex, if worn { K_HULL_WORN_WINDSHIELD_3 } else { K_HULL_AGED_WINDSHIELD_3 }, cx, cy, l, 0.0, band)
+        } else {
+            push_kit(mut images, tex, if ribbed { if worn { K_HULL_WORN_RIBBED_3 } else { K_HULL_AGED_RIBBED_3 } } else { if worn { K_HULL_WORN_PLAIN_3 } else { K_HULL_AGED_PLAIN_3 } }, cx, cy, l, 0.0, band)
+        }
+    }
+
+    // Port side
+    if w.tile_at(tx, ty + 1) == munacra_sim.TILE_VOID {
+        let l = outside_light(w, lights, fx + 0.5, fy + 0.8, 1.0)
+        if tx == 8 && ty == 6 {
+            push_kit(mut images, tex, if worn { K_HULL_WORN_HATCH_0 } else { K_HULL_AGED_HATCH_0 }, cx, cy, l, 0.0, band)
+            // Ramp folds away once under way
+            if !w.drive_on {
+                push_kit(mut images, tex, K_RAMP_AGED_BROKEN_0, cx - 66.0, cy + 33.0, l, 0.0, 124u32)
+            }
+        } else {
+            push_kit(mut images, tex, if ribbed { if worn { K_HULL_WORN_RIBBED_0 } else { K_HULL_AGED_RIBBED_0 } } else { if worn { K_HULL_WORN_PLAIN_0 } else { K_HULL_AGED_PLAIN_0 } }, cx, cy, l, 0.0, band)
+        }
+    }
+}
+
+/// Screen point at ground level, below the deck, for something lying at world (x, y). Slides away when driving.
+fn ground_point(w: munacra_sim.World, x: f32, y: f32, vw: f32, vh: f32) -> (f32, f32) {
+    let s = w.scroll_x.to_f32()
+    (world_to_screen_x(x, y, vw) - s * 2.0, world_to_screen_y(x, y, vh) + SKIRT_H - s)
+}
+
+/// What the crash left behind the ship: the trench it cut, and wreckage along it.
+fn push_crash_site(
+    mut images: Vec<ui.engine.ImageInst>,
+    w: munacra_sim.World,
+    tex: Textures,
+    vw: f32, vh: f32,
+    night: f32,
+) {
+    let k = night * 1.5
+    let l = Lum { r: k * 0.84, g: k * 0.94, b: k * 1.12 }
+    let (tx, ty) = ground_point(w, -5.9, 1.2, vw, vh)
+    push_lit(mut images, tex.trench, tx - 220.0, ty, 484.0, 242.0, false, l, 0.0, 0u32)
+
+    let m = Lum { r: l.r * 0.95, g: l.g * 0.95, b: l.b * 0.95 }
+    let (ax, ay) = ground_point(w, 3.2, -3.0, vw, vh)
+    push_kit(mut images, tex, K_SCRAP_AGED_LARGE_0, ax, ay, m, 0.0, 0u32)
+    let (bx, by) = ground_point(w, 4.8, 10.2, vw, vh)
+    push_kit(mut images, tex, K_SCRAP_AGED_SMALL_0, bx, by, m, 0.0, 0u32)
+    let (cx, cy) = ground_point(w, 2.9, 9.2, vw, vh)
+    push_kit(mut images, tex, K_CRATE_BURIED_AGED_SHUT_0, cx, cy, m, 0.0, 0u32)
+    let (dx, dy) = ground_point(w, 13.9, 5.6, vw, vh)
+    push_kit(mut images, tex, K_RAILING_AGED_FOUND_0, dx, dy, m, 0.0, 0u32)
+}
+
+/// One stretch of bank. (x, y) is the hull corner at its left end, `tiles` its length along the hull.
+fn push_dirt(
+    mut images: Vec<ui.engine.ImageInst>,
+    w: munacra_sim.World,
+    t: u32,
+    x: f32, y: f32, tiles: f32,
+    falls: bool,
+    vw: f32, vh: f32,
+    l: Lum,
+) {
+    // Banks are pushed aside within moments of the ship moving off
+    let fade = 1.0 - w.scroll_x.to_f32() / 45.0
+    if fade <= 0.0 { return }
+    let (gx, gy) = ground_point(w, x, y, vw, vh)
+    let top = if falls { gy - 30.0 } else { gy - 30.0 - tiles * 22.0 }
+    push_img(
+        mut images, t, gx, top, tiles * 44.0, tiles * 22.0 + 76.0, 0.0, 0.0, 1.0, 1.0,
+        l.r, l.g, l.b, fade, 122u32,
+    )
+}
+
+/// Earth banked against the front of the hull, deepest at the bow where it ploughed in.
+fn push_dirt_banks(
+    mut images: Vec<ui.engine.ImageInst>,
+    w: munacra_sim.World,
+    tex: Textures,
+    vw: f32, vh: f32,
+    night: f32,
+) {
+    let k = night * 1.25
+    let port = Lum { r: k * 0.90, g: k * 0.95, b: k * 1.05 }
+    let bow = Lum { r: port.r * 0.85, g: port.g * 0.85, b: port.b * 0.90 }
+    // The gap between the first two is the boarding ramp
+    push_dirt(mut images, w, tex.dirt0, 0.0, 7.0, 6.9, true, vw, vh, port)
+    push_dirt(mut images, w, tex.dirt1, 9.2, 7.0, 1.9, true, vw, vh, port)
+    push_dirt(mut images, w, tex.dirt2, 12.0, 6.15, 5.3, false, vw, vh, bow)
+}

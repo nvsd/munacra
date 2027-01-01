@@ -1,0 +1,39 @@
+{
+  "name": "pod",
+  "style": "style.json",
+  "model": "pod.sculta",
+  "footprint": [
+    1,
+    1
+  ],
+  "height": 1.65,
+  "states": {
+    "broken": {
+      "grime": 0.52
+    },
+    "clean": {
+      "wear": -0.2,
+      "grime": 0.25
+    },
+    "fixed": {
+      "wear": -0.24,
+      "grime": 0
+    },
+    "sealed": {
+      "wear": -0.06
+    }
+  },
+  "looks": {
+    "aged": {
+      "seed": 7,
+      "wear": {
+        "steel": 0.38,
+        "iron": 0.34
+      }
+    }
+  },
+  "glow": [
+    "ice"
+  ],
+  "bleed": 0.27
+}
