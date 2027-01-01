@@ -1,0 +1,635 @@
+namespace munacra_native
+
+const TILE_W: f32 = 96.0
+const TILE_H: f32 = 48.0
+const SLAB_H: f32 = 18.0
+const PIVOT_X: f32 = 5.0
+const PIVOT_Y: f32 = 3.5
+
+const EV_RESIZE: u32 = 2u32
+const EV_MOVE: u32 = 3u32
+const EV_DOWN: u32 = 4u32
+const EV_KEY: u32 = 7u32
+const EV_QUIT: u32 = 10u32
+
+struct Textures {
+    ground: u32,
+    core: u32,
+    pod: u32,
+    helm: u32,
+    vines: u32,
+    wall_light: u32,
+    hull_wall: u32,
+    hull_wall_dmg: u32,
+    cot: u32,
+    kitchen: u32,
+    locker: u32,
+    bathroom: u32,
+    player_idle: u32,
+    player_walk: u32,
+    hull0: u32,
+    hull1: u32,
+    hull2: u32,
+    hull3: u32,
+    moss0: u32,
+    moss1: u32,
+    moss2: u32,
+    moss3: u32,
+}
+
+fn load_tex(host: u64, path: str) -> u32 needs { ui.WindowHost, std.os.Libc } {
+    let pbytes = std.bytes.of_str(path)
+    let buf = std.bytes.Bytes.new()
+    let read_ok = try {
+        std.os.read_file_bytes(pbytes.view_of(), mut buf)?
+        true
+    } catch {
+        _ => false,
+    }
+    if !read_ok { return 0u32 }
+    let img_opt: Option<image.Image> = try {
+        let im = image.decode(buf.view_of(), image.Caps {})?
+        Option.Some(move im)
+    } catch {
+        _ => Option.None,
+    }
+    match move img_opt {
+        .Some(im) => {
+            let id = ui.WindowHost.image(host, 0u64, im.pixels.view_of(), im.w.to_u64(), im.h.to_u64())
+            id.to_u32()
+        },
+        .None => 0u32,
+    }
+}
+
+fn load_all_textures(host: u64) -> Textures needs { ui.WindowHost, std.os.Libc } {
+    Textures {
+        ground: load_tex(host, "assets/tiles/ground_ruins.jpg"),
+        core: load_tex(host, "assets/props/core_reactor.png"),
+        pod: load_tex(host, "assets/props/stasis_pod.png"),
+        helm: load_tex(host, "assets/props/helm_console.png"),
+        vines: load_tex(host, "assets/props/vines_overlay.png"),
+        wall_light: load_tex(host, "assets/props/wall_light.png"),
+        hull_wall: load_tex(host, "assets/props/hull_wall.png"),
+        hull_wall_dmg: load_tex(host, "assets/props/hull_wall_damaged.png"),
+        cot: load_tex(host, "assets/props/prop_cot.png"),
+        kitchen: load_tex(host, "assets/props/prop_kitchenette.png"),
+        locker: load_tex(host, "assets/props/prop_locker.png"),
+        bathroom: load_tex(host, "assets/props/prop_bathroom.png"),
+        player_idle: load_tex(host, "assets/sprites/player_sheet.png"),
+        player_walk: load_tex(host, "assets/sprites/player_walk.png"),
+        hull0: load_tex(host, "assets/tiles/deck_hull_0.png"),
+        hull1: load_tex(host, "assets/tiles/deck_hull_1.png"),
+        hull2: load_tex(host, "assets/tiles/deck_hull_2.png"),
+        hull3: load_tex(host, "assets/tiles/deck_hull_3.png"),
+        moss0: load_tex(host, "assets/tiles/deck_moss_0.png"),
+        moss1: load_tex(host, "assets/tiles/deck_moss_1.png"),
+        moss2: load_tex(host, "assets/tiles/deck_moss_2.png"),
+        moss3: load_tex(host, "assets/tiles/deck_moss_3.png"),
+    }
+}
+
+fn world_to_screen_x(wx: f32, wy: f32, vw: f32) -> f32 {
+    let dx = wx - PIVOT_X
+    let dy = wy - PIVOT_Y
+    (vw * 0.5) + (dx - dy) * (TILE_W * 0.5)
+}
+
+fn world_to_screen_y(wx: f32, wy: f32, vh: f32) -> f32 {
+    let dx = wx - PIVOT_X
+    let dy = wy - PIVOT_Y
+    (vh * 0.5) + (dx + dy) * (TILE_H * 0.5)
+}
+
+fn screen_to_tile_x(sx: f32, sy: f32, vw: f32, vh: f32) -> i64 {
+    let dx = sx - vw * 0.5
+    let dy = sy - vh * 0.5
+    let wx = PIVOT_X + (dx / (TILE_W * 0.5) + dy / (TILE_H * 0.5)) * 0.5
+    if wx < 0.0 { return -1 }
+    wx.to_i64()
+}
+
+fn screen_to_tile_y(sx: f32, sy: f32, vw: f32, vh: f32) -> i64 {
+    let dx = sx - vw * 0.5
+    let dy = sy - vh * 0.5
+    let wy = PIVOT_Y + (dy / (TILE_H * 0.5) - dx / (TILE_W * 0.5)) * 0.5
+    if wy < 0.0 { return -1 }
+    wy.to_i64()
+}
+
+fn h4(r: f32, g: f32, b: f32, a: f32) -> simd<f16, 4> {
+    std.simd.f16x4.from_array([r.to_f16(), g.to_f16(), b.to_f16(), a.to_f16()])
+}
+
+fn f4(a: f32, b: f32, c: f32, d: f32) -> simd<f32, 4> {
+    std.simd.f32x4.from_array([a, b, c, d])
+}
+
+fn push_img(
+    mut images: Vec<ui.engine.ImageInst>,
+    tex: u32,
+    x: f32, y: f32, w: f32, h: f32,
+    u0: f32, v0: f32, u1: f32, v1: f32,
+    tint_r: f32, tint_g: f32, tint_b: f32, tint_a: f32,
+    band: u32,
+) {
+    if tex == 0u32 { return }
+    images.push(ui.engine.ImageInst {
+        rect: f4(x, y, w, h),
+        clip: f4(0.0, 0.0, 0.0, 0.0),
+        uv: f4(u0, v0, u1, v1),
+        tint: h4(tint_r * tint_a, tint_g * tint_a, tint_b * tint_a, tint_a),
+        image: tex,
+        flags: (band & 255u32) << 8u32,
+    })
+}
+
+fn push_sprite(
+    mut images: Vec<ui.engine.ImageInst>,
+    tex: u32,
+    x: f32, y: f32, w: f32, h: f32,
+    flip_x: bool,
+    dim: bool,
+    band: u32,
+) {
+    let u0: f32 = if flip_x { 1.0 } else { 0.0 }
+    let u1: f32 = if flip_x { 0.0 } else { 1.0 }
+    let t: f32 = if dim { 0.34 } else { 1.0 }
+    push_img(mut images, tex, x, y, w, h, u0, 0.0, u1, 1.0, t, t, t, 1.0, band)
+}
+
+fn push_quad(
+    mut quads: Vec<ui.engine.QuadInst>,
+    x: f32, y: f32, w: f32, h: f32,
+    kind: u32,
+    col: ui.Color,
+    sigma: f32,
+    band: u32,
+) {
+    let a = col.a
+    quads.push(ui.engine.QuadInst {
+        rect: f4(x, y, w, h),
+        clip: f4(0.0, 0.0, 0.0, 0.0),
+        kind,
+        flags: (band & 255u32) << 8u32,
+        radii: h4(0.0, 0.0, 0.0, 0.0),
+        border: h4(0.0, 0.0, 0.0, 0.0),
+        fill: h4(col.r * a, col.g * a, col.b * a, a),
+        second_ink: h4(0.0, 0.0, 0.0, 0.0),
+        shadow: h4(sigma, 0.0, 0.0, 0.0),
+    })
+}
+
+fn push_tri_quad(
+    mut tris: Vec<ui.engine.TriInst>,
+    x0: f32, y0: f32,
+    x1: f32, y1: f32,
+    x2: f32, y2: f32,
+    x3: f32, y3: f32,
+    col: ui.Color,
+    band: u32,
+) {
+    let flags = (band & 255u32) << 8u32
+    tris.push(ui.engine.tri_inst(x0, y0, x1, y1, x2, y2, col, col, col, 1.0, ui.engine.NO_CLIP, flags))
+    tris.push(ui.engine.tri_inst(x0, y0, x2, y2, x3, y3, col, col, col, 1.0, ui.engine.NO_CLIP, flags))
+}
+
+fn push_cutaway_wall(
+    mut tris: Vec<ui.engine.TriInst>,
+    x1: f32, y1: f32,
+    x2: f32, y2: f32,
+    damaged: bool,
+    band: u32,
+) {
+    let stub_h: f32 = if damaged { 7.0 } else { 13.0 }
+    let body_col = if damaged { ui.Color.srgb(46u8, 40u8, 36u8, 1.0) } else { ui.Color.srgb(37u8, 41u8, 48u8, 1.0) }
+    let cap_col = if damaged { ui.Color.srgb(175u8, 138u8, 96u8, 0.52) } else { ui.Color.srgb(165u8, 178u8, 192u8, 0.55) }
+    push_tri_quad(mut tris, x1, y1, x2, y2, x2, y2 - stub_h, x1, y1 - stub_h, body_col, band)
+    push_tri_quad(mut tris, x1, y1 - stub_h, x2, y2 - stub_h, x2, y2 - stub_h - 2.0, x1, y1 - stub_h - 2.0, cap_col, band)
+}
+
+fn push_diamond_fill(
+    mut tris: Vec<ui.engine.TriInst>,
+    cx: f32, cy: f32,
+    inset: f32,
+    col: ui.Color,
+    band: u32,
+) {
+    let hw = TILE_W * 0.5 - inset * 2.0
+    let hh = TILE_H * 0.5 - inset
+    if hw <= 2.0 || hh <= 1.0 { return }
+    push_tri_quad(mut tris, cx, cy - hh, cx + hw, cy, cx, cy + hh, cx - hw, cy, col, band)
+}
+
+fn pick_tile(w: munacra_sim.World, sx: f32, sy: f32, vw: f32, vh: f32) -> (i64, i64) {
+    // Check tall props front-to-back first so clicking their upper body hits cleanly
+    let best_depth: i64 = -1
+    let hit_tx: i64 = -1
+    let hit_ty: i64 = -1
+    let ty: i64 = 0
+    while ty < munacra_sim.WORLD_H {
+        let tx: i64 = 0
+        while tx < munacra_sim.WORLD_W {
+            let t = w.tile_at(tx, ty)
+            if t == munacra_sim.TILE_CORE || t == munacra_sim.TILE_POD || t == munacra_sim.TILE_HELM || t == munacra_sim.TILE_LAMP {
+                let d = tx + ty
+                if d >= best_depth {
+                    let px = world_to_screen_x(tx.to_f32() + 0.5, ty.to_f32() + 0.5, vw)
+                    let py = world_to_screen_y(tx.to_f32() + 0.5, ty.to_f32() + 0.5, vh)
+                    let hw: f32 = if t == munacra_sim.TILE_LAMP { 28.0 } else if t == munacra_sim.TILE_POD { 36.0 } else { 46.0 }
+                    let top: f32 = if t == munacra_sim.TILE_POD { 104.0 } else if t == munacra_sim.TILE_CORE { 96.0 } else { 76.0 }
+                    let bot: f32 = 20.0
+                    if sx >= px - hw && sx <= px + hw && sy >= py - top && sy <= py + bot {
+                        best_depth = d
+                        hit_tx = tx
+                        hit_ty = ty
+                    }
+                }
+            }
+            tx = tx + 1
+        }
+        ty = ty + 1
+    }
+    if hit_tx >= 0 { return (hit_tx, hit_ty) }
+    (screen_to_tile_x(sx, sy, vw, vh), screen_to_tile_y(sx, sy, vw, vh))
+}
+
+fn render_frame(
+    host: u64,
+    w: munacra_sim.World,
+    tex: Textures,
+    vw: f32,
+    vh: f32,
+    hover_tx: i64,
+    hover_ty: i64,
+) needs { ui.WindowHost } {
+    let quads: Vec<ui.engine.QuadInst> = Vec.new()
+    let tris: Vec<ui.engine.TriInst> = Vec.new()
+    let icons: Vec<ui.engine.IconRun> = Vec.new()
+    let runs: Vec<ui.engine.TextRun> = Vec.new()
+    let text_bytes: Vec<u8> = Vec.new()
+    let strokes: Vec<ui.engine.StrokeInst> = Vec.new()
+    let images: Vec<ui.engine.ImageInst> = Vec.new()
+    let clips: Vec<ui.engine.ClipRect> = Vec.new()
+
+    // Band 0: Dark base + scrolling ruined Earth tiles
+    push_quad(mut quads, 0.0, 0.0, vw, vh, ui.engine.QUAD_RECT, ui.Color.srgb(8u8, 10u8, 14u8, 1.0), 0.0, 0u32)
+    let gw: f32 = 384.0
+    let ox: f32 = -(((w.scroll_x * 2) % 384).to_f32())
+    let oy: f32 = -((w.scroll_x % 384).to_f32())
+    let gy: f32 = oy - gw
+    while gy < vh + gw {
+        let gx: f32 = ox - gw
+        while gx < vw + gw {
+            push_img(mut images, tex.ground, gx, gy, gw, gw, 0.0, 0.0, 1.0, 1.0, 0.42, 0.44, 0.48, 1.0, 0u32)
+            gx = gx + gw
+        }
+        gy = gy + gw
+    }
+
+    // Band 1: Deck slab edges & 2:1 isometric hull/moss diamond tiles
+    let ty: i64 = 0
+    while ty < munacra_sim.WORLD_H {
+        let tx: i64 = 0
+        while tx < munacra_sim.WORLD_W {
+            let t = w.tile_at(tx, ty)
+            if t != munacra_sim.TILE_VOID {
+                let cx = world_to_screen_x(tx.to_f32() + 0.5, ty.to_f32() + 0.5, vw)
+                let cy = world_to_screen_y(tx.to_f32() + 0.5, ty.to_f32() + 0.5, vh)
+                let hw = TILE_W * 0.5
+                let hh = TILE_H * 0.5
+                let y = cy - hh
+
+                if w.tile_at(tx, ty + 1) == munacra_sim.TILE_VOID {
+                    push_tri_quad(
+                        mut tris,
+                        cx - hw, y + hh,
+                        cx, y + TILE_H,
+                        cx, y + TILE_H + SLAB_H,
+                        cx - hw, y + hh + SLAB_H,
+                        ui.Color.srgb(38u8, 41u8, 48u8, 1.0),
+                        1u32,
+                    )
+                }
+                if w.tile_at(tx + 1, ty) == munacra_sim.TILE_VOID {
+                    push_tri_quad(
+                        mut tris,
+                        cx + hw, y + hh,
+                        cx, y + TILE_H,
+                        cx, y + TILE_H + SLAB_H,
+                        cx + hw, y + hh + SLAB_H,
+                        ui.Color.srgb(24u8, 27u8, 33u8, 1.0),
+                        1u32,
+                    )
+                }
+
+                let variant = (tx * 7 + ty * 13) & 3
+                let tile_tex: u32 = if t == munacra_sim.TILE_MOSS {
+                    if variant == 0 { tex.moss0 } else if variant == 1 { tex.moss1 } else if variant == 2 { tex.moss2 } else { tex.moss3 }
+                } else {
+                    if variant == 0 { tex.hull0 } else if variant == 1 { tex.hull1 } else if variant == 2 { tex.hull2 } else { tex.hull3 }
+                }
+                push_img(mut images, tile_tex, cx - hw, y, TILE_W, TILE_H, 0.0, 0.0, 1.0, 1.0, 0.92, 0.92, 0.95, 1.0, 1u32)
+            }
+            tx = tx + 1
+        }
+        ty = ty + 1
+    }
+
+    // Band 2: Subtle hover tile highlight & active click destination diamond
+    if hover_tx >= 0 && hover_ty >= 0 {
+        let ht = w.tile_at(hover_tx, hover_ty)
+        if ht != munacra_sim.TILE_VOID {
+            let hcx = world_to_screen_x(hover_tx.to_f32() + 0.5, hover_ty.to_f32() + 0.5, vw)
+            let hcy = world_to_screen_y(hover_tx.to_f32() + 0.5, hover_ty.to_f32() + 0.5, vh)
+            let hact = w.tile_action(hover_tx, hover_ty)
+            if hact > 0 {
+                push_diamond_fill(mut tris, hcx, hcy, 3.0, ui.Color.srgb(230u8, 240u8, 248u8, 0.14), 2u32)
+            } else if munacra_sim.tile_walkable(ht) && w.stage > 0 {
+                push_diamond_fill(mut tris, hcx, hcy, 3.0, ui.Color.srgb(210u8, 220u8, 232u8, 0.08), 2u32)
+            }
+        }
+    }
+    if w.has_target() {
+        let tcx = world_to_screen_x(w.target_tx.to_f32() + 0.5, w.target_ty.to_f32() + 0.5, vw)
+        let tcy = world_to_screen_y(w.target_tx.to_f32() + 0.5, w.target_ty.to_f32() + 0.5, vh)
+        push_diamond_fill(mut tris, tcx, tcy, 12.0, ui.Color.srgb(230u8, 240u8, 248u8, 0.22), 2u32)
+    }
+
+    // Sims-style room cutaway state
+    let pwx = w.player.wx.to_f32() / 100.0
+    let pwy = w.player.wy.to_f32() / 100.0
+    let in_core_room = w.stage > 0 && pwx >= 2.0 && pwx < 5.0 && pwy >= 1.0 && pwy < 4.0
+    let in_stasis_closet = w.stage > 0 && pwx >= 1.0 && pwx < 2.0 && pwy >= 4.0 && pwy < 6.0
+
+    // Bands 10..190: Painter-sorted walls, props, wall lights, vines, and player
+    // Each isometric diagonal depth (tx + ty) gets 6 sub-bands:
+    //   +0: back walls (NE/NW)
+    //   +1: wall-mounted lights on back walls
+    //   +2: props & furniture
+    //   +3: vines draped over props
+    //   +4: player (if on this depth)
+    //   +5: front cutaway walls (SE/SW)
+    let py_i: i64 = 0
+    while py_i < munacra_sim.WORLD_H {
+        let px_i: i64 = 0
+        while px_i < munacra_sim.WORLD_W {
+            let t = w.tile_at(px_i, py_i)
+            if t != munacra_sim.TILE_VOID {
+                let cx = world_to_screen_x(px_i.to_f32() + 0.5, py_i.to_f32() + 0.5, vw)
+                let cy = world_to_screen_y(px_i.to_f32() + 0.5, py_i.to_f32() + 0.5, vh)
+                let hw = TILE_W * 0.5
+                let hh = TILE_H * 0.5
+                let y = cy - hh
+                let base_band: u32 = 10u32 + ((px_i + py_i).to_u32() * 6u32)
+                let is_dmg = w.damaged_at(px_i, py_i) != 0
+                let is_ov = w.overgrown_at(px_i, py_i) != 0
+                let flip_v = ((px_i + py_i) % 2) == 1
+
+                // Back NE wall (exterior or interior)
+                let ne_void = w.tile_at(px_i, py_i - 1) == munacra_sim.TILE_VOID
+                let ne_int = w.has_interior_wall_ne(px_i, py_i)
+                if ne_void || ne_int {
+                    let cut_int = ne_int && in_core_room && py_i == 4 && px_i >= 2 && px_i <= 4
+                    if cut_int {
+                        push_cutaway_wall(mut tris, cx, y, cx + hw, y + hh, false, base_band)
+                    } else {
+                        let wt = if ne_void && is_dmg { tex.hull_wall_dmg } else { tex.hull_wall }
+                        push_sprite(mut images, wt, cx - 4.0, y + 26.0 - 92.0, 56.0, 92.0, false, false, base_band)
+                    }
+                }
+
+                // Back NW wall (exterior or interior)
+                let nw_void = w.tile_at(px_i - 1, py_i) == munacra_sim.TILE_VOID
+                let nw_int = w.has_interior_wall_nw(px_i, py_i)
+                if nw_void || nw_int {
+                    let cut_int = nw_int && (
+                        (in_core_room && px_i == 5 && (py_i == 1 || py_i == 3)) ||
+                        (in_stasis_closet && px_i == 2 && py_i == 4)
+                    )
+                    if cut_int {
+                        push_cutaway_wall(mut tris, cx, y, cx - hw, y + hh, false, base_band)
+                    } else {
+                        let wt = if nw_void && is_dmg { tex.hull_wall_dmg } else { tex.hull_wall }
+                        push_sprite(mut images, wt, cx - 52.0, y + 26.0 - 92.0, 56.0, 92.0, true, false, base_band)
+                    }
+                }
+
+                // Front SE & SW cutaway wall stubs
+                if w.tile_at(px_i + 1, py_i) == munacra_sim.TILE_VOID {
+                    push_cutaway_wall(mut tris, cx + hw, y + hh, cx, y + TILE_H, is_dmg, base_band + 5u32)
+                }
+                if w.tile_at(px_i, py_i + 1) == munacra_sim.TILE_VOID {
+                    push_cutaway_wall(mut tris, cx - hw, y + hh, cx, y + TILE_H, is_dmg, base_band + 5u32)
+                }
+
+                // Props & furniture
+                if t == munacra_sim.TILE_CORE {
+                    push_sprite(mut images, tex.core, cx - 52.0, cy - 121.0 + 22.0, 104.0, 121.0, false, !w.power_on, base_band + 2u32)
+                    if is_ov {
+                        push_sprite(mut images, tex.vines, cx - 63.0, cy - 40.0 - 58.0, 126.0, 116.0, false, false, base_band + 3u32)
+                    }
+                } else if t == munacra_sim.TILE_POD {
+                    push_sprite(mut images, tex.pod, cx - 29.0, cy - 117.0 + 16.0, 66.0, 117.0, false, false, base_band + 2u32)
+                } else if t == munacra_sim.TILE_COT {
+                    push_sprite(mut images, tex.cot, cx - 46.0, cy - 66.0 + 20.0, 96.0, 66.0, false, false, base_band + 2u32)
+                } else if t == munacra_sim.TILE_KITCHEN {
+                    push_sprite(mut images, tex.kitchen, cx - 43.0, cy - 103.0 + 22.0, 94.0, 103.0, false, false, base_band + 2u32)
+                } else if t == munacra_sim.TILE_LOCKER {
+                    push_sprite(mut images, tex.locker, cx - 24.0, cy - 101.0 + 16.0, 56.0, 101.0, false, false, base_band + 2u32)
+                } else if t == munacra_sim.TILE_BATHROOM {
+                    push_sprite(mut images, tex.bathroom, cx - 34.0, cy - 100.0 + 20.0, 72.0, 100.0, false, false, base_band + 2u32)
+                } else if t == munacra_sim.TILE_HELM {
+                    push_sprite(mut images, tex.helm, cx - 52.0, cy - 94.0 + 24.0, 104.0, 94.0, false, !w.power_on, base_band + 2u32)
+                    if is_ov {
+                        push_sprite(mut images, tex.vines, cx - 58.0, cy - 26.0 - 52.0, 116.0, 104.0, true, false, base_band + 3u32)
+                    }
+                } else if t == munacra_sim.TILE_LAMP {
+                    let host_cut = in_core_room && py_i == 4 && px_i >= 2 && px_i <= 4
+                    if !host_cut {
+                        let lit = w.power_on && !is_ov
+                        push_sprite(mut images, tex.wall_light, cx + 8.0, cy - 71.0, 28.0, 27.0, false, !lit, base_band + 1u32)
+                        if is_ov {
+                            push_sprite(mut images, tex.vines, cx - 1.0, cy - 76.0, 46.0, 48.0, flip_v, false, base_band + 1u32)
+                        }
+                    }
+                }
+            }
+            px_i = px_i + 1
+        }
+        py_i = py_i + 1
+    }
+
+    // Player character sprite (GPU UV sub-rect from 4x1 idle or 4x4 walk sheet)
+    if w.stage > 0 {
+        let px = world_to_screen_x(pwx, pwy, vw)
+        let py = world_to_screen_y(pwx, pwy, vh)
+        let p_depth = (w.player.wx / 100) + (w.player.wy / 100)
+        let p_band: u32 = 10u32 + (p_depth.to_u32() * 6u32) + 4u32
+        if w.player.moving {
+            let col_f = (w.player.anim_frame % 4).to_f32()
+            let row_f = w.player.dir.to_f32()
+            push_img(
+                mut images, tex.player_walk,
+                px - 37.0, py - 80.0, 74.0, 84.0,
+                col_f * 0.25, row_f * 0.25, (col_f + 1.0) * 0.25, (row_f + 1.0) * 0.25,
+                1.0, 1.0, 1.0, 1.0,
+                p_band,
+            )
+        } else {
+            let col_f = w.player.dir.to_f32()
+            push_img(
+                mut images, tex.player_idle,
+                px - 37.0, py - 80.0, 74.0, 84.0,
+                col_f * 0.25, 0.0, (col_f + 1.0) * 0.25, 1.0,
+                1.0, 1.0, 1.0, 1.0,
+                p_band,
+            )
+        }
+    }
+
+    // Band 210: Moody darkness tint + Hardware Metal Gaussian radial glows (QUAD_GLOW)
+    let dark_a = (w.darkness.to_f32() / 1000.0) * 0.56
+    push_quad(mut quads, 0.0, 0.0, vw, vh, ui.engine.QUAD_RECT, ui.Color.srgb(6u8, 10u8, 16u8, dark_a), 0.0, 210u32)
+
+    // Cold cyan stasis pod glow
+    let pod_x = world_to_screen_x(munacra_sim.POD_TX.to_f32() + 0.5, munacra_sim.POD_TY.to_f32() + 0.5, vw)
+    let pod_y = world_to_screen_y(munacra_sim.POD_TX.to_f32() + 0.5, munacra_sim.POD_TY.to_f32() + 0.5, vh) - 36.0
+    push_quad(mut quads, pod_x - 95.0, pod_y - 95.0, 190.0, 190.0, ui.engine.QUAD_GLOW, ui.Color.srgb(90u8, 210u8, 240u8, 0.34), 0.42, 211u32)
+
+    // Warm Core Reactor & Wall Light glows when powered on
+    if w.power_on {
+        let core_x = world_to_screen_x(munacra_sim.CORE_TX.to_f32() + 0.5, munacra_sim.CORE_TY.to_f32() + 0.5, vw)
+        let core_y = world_to_screen_y(munacra_sim.CORE_TX.to_f32() + 0.5, munacra_sim.CORE_TY.to_f32() + 0.5, vh) - 32.0
+        push_quad(mut quads, core_x - 210.0, core_y - 210.0, 420.0, 420.0, ui.engine.QUAD_GLOW, ui.Color.srgb(255u8, 168u8, 72u8, 0.46), 0.45, 211u32)
+
+        let ly: i64 = 0
+        while ly < munacra_sim.WORLD_H {
+            let lx: i64 = 0
+            while lx < munacra_sim.WORLD_W {
+                if w.tile_at(lx, ly) == munacra_sim.TILE_LAMP && w.overgrown_at(lx, ly) == 0 {
+                    let sx = world_to_screen_x(lx.to_f32() + 0.5, ly.to_f32() + 0.5, vw) + 18.0
+                    let sy = world_to_screen_y(lx.to_f32() + 0.5, ly.to_f32() + 0.5, vh) - 48.0
+                    push_quad(mut quads, sx - 140.0, sy - 140.0, 280.0, 280.0, ui.engine.QUAD_GLOW, ui.Color.srgb(255u8, 180u8, 92u8, 0.34), 0.45, 211u32)
+                }
+                lx = lx + 1
+            }
+            ly = ly + 1
+        }
+    }
+
+    // Band 220: Subtle rain streaks
+    let ri: u64 = 0
+    let w_i = vw.to_i64()
+    let h_i = vh.to_i64()
+    if w_i > 64 && h_i > 64 {
+        while ri < 55 {
+            let rx = ((ri.to_i64() * 71 + w.clock.tick.to_i64() * 2) % (w_i + 40)) - 20
+            let ry = ((ri.to_i64() * 47 + w.clock.tick.to_i64() * 9) % (h_i + 40)) - 20
+            push_quad(mut quads, rx.to_f32(), ry.to_f32(), 1.0, 11.0, ui.engine.QUAD_RECT, ui.Color.srgb(185u8, 210u8, 225u8, 0.16), 0.0, 220u32)
+            ri = ri + 1
+        }
+    }
+
+    let _ = ui.WindowHost.present_frame(
+        host,
+        quads.view_of(),
+        tris.view_of(),
+        icons.view_of(),
+        runs.view_of(),
+        text_bytes.view_of(),
+        strokes.view_of(),
+        images.view_of(),
+        clips.view_of(),
+        0u64,
+        0u64,
+    )
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost, std.os.Libc, std.sys.Host } {
+        let args = std.os.args()
+        let shot_path: str = ""
+        let ai: u64 = 0
+        while ai < args.len() {
+            if args[ai] == "--screenshot" && ai + 1 < args.len() {
+                shot_path = args[ai + 1]
+            }
+            ai = ai + 1
+        }
+
+        let headless = shot_path.len() > 0
+        let vw: f32 = 1080.0
+        let vh: f32 = 760.0
+        let kind: u64 = if headless { ui.WINDOW_HEADLESS_DAEMON } else { 0u64 }
+        let title_bytes = std.bytes.of_str("munacra")
+        let host = ui.WindowHost.open(vw.to_u64(), vh.to_u64(), title_bytes.view_of(), kind)
+        if host == 0u64 { return 2u8 }
+        defer { let _ = ui.WindowHost.close(host) }
+
+        let tex = load_all_textures(host)
+        let world = munacra_sim.World.new(2188)
+
+        if headless {
+            render_frame(host, world, tex, vw, vh, -1, -1)
+            let shot_bytes = std.bytes.of_str(shot_path)
+            let _ = ui.WindowHost.screenshot(host, shot_bytes.view_of())
+            return 0u8
+        }
+
+        let hover_tx: i64 = -1
+        let hover_ty: i64 = -1
+        let ev_buf = Vec.filled<ui.engine.HostEvent>(64, ui.engine.HostEvent {
+            kind: 0u32,
+            mods: 0u32,
+            a: 0i32,
+            b: 0i32,
+            t_ns: 0u64,
+        })
+
+        let running = true
+        while running {
+            let n = ui.WindowHost.poll(host, 16u64, mut ev_buf.view_of_mut())
+            let i: u64 = 0
+            while i < n {
+                let ev = ev_buf[i]
+                if ev.kind == EV_QUIT {
+                    running = false
+                } else if ev.kind == EV_RESIZE {
+                    let nw = ev.a.to_f32() / 16.0
+                    let nh = ev.b.to_f32() / 16.0
+                    if nw >= 320.0 && nh >= 200.0 {
+                        vw = nw
+                        vh = nh
+                    }
+                } else if ev.kind == EV_MOVE {
+                    let mx = ev.a.to_f32() / 16.0
+                    let my = ev.b.to_f32() / 16.0
+                    let (tx, ty) = pick_tile(world, mx, my, vw, vh)
+                    hover_tx = tx
+                    hover_ty = ty
+                    let act = world.tile_action(tx, ty)
+                    let _ = ui.WindowHost.set_cursor(host, if act > 0 { 1u32 } else { 0u32 })
+                } else if ev.kind == EV_DOWN {
+                    let mx = ev.a.to_f32() / 16.0
+                    let my = ev.b.to_f32() / 16.0
+                    let (tx, ty) = pick_tile(world, mx, my, vw, vh)
+                    hover_tx = tx
+                    hover_ty = ty
+                    let _ = world.click_tile(tx, ty)
+                } else if ev.kind == EV_KEY {
+                    // 'r' / 'R' resets world
+                    if ev.a == 114i32 || ev.a == 82i32 {
+                        world = munacra_sim.World.new(2188)
+                    }
+                }
+                i = i + 1
+            }
+
+            if !running { break }
+            let _ = world.step_with_input(0u32)
+            render_frame(host, world, tex, vw, vh, hover_tx, hover_ty)
+        }
+        0u8
+    }
+}
