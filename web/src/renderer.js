@@ -316,23 +316,25 @@ export function createRenderer(canvas, assets) {
     const drawables = [];
     const lampLights = [];
 
-    // Twin stern thrusters mounted behind the NW rear bulkhead (automatically anchored to stern edge)
+    // Twin stern thrusters mounted on the EXTERIOR of the NW rear bulkhead
     const thrusterSlots = [
-      { tx: 1, ty: 2.2 },
-      { tx: 1, ty: 4.8 },
+      { tx: 1, ty: 2.6 },
+      { tx: 1, ty: 4.7 },
     ];
     for (const ts of thrusterSlots) {
       const tp = worldToScreen(ts.tx, ts.ty, w, h);
-      const tw = 96;
-      const th = 73;
+      const tw = 98;
+      const th = 74;
+      const drawX = tp.sx - tw - 6;
+      const drawY = tp.sy + shakeY - th - 2;
       drawables.push({
-        depth: ts.tx + ts.ty - 0.8,
+        depth: -10,
         draw: () => {
           ctx.imageSmoothingEnabled = true;
-          ctx.drawImage(assets.hullThrusterImg, tp.sx - tw + 26, tp.sy + shakeY - th + 24, tw, th);
+          ctx.drawImage(assets.hullThrusterImg, drawX, drawY, tw, th);
           if (s.driveOn) {
             const fl = Math.sin(s.tick * 0.35 + ts.ty) * 10;
-            drawBloom(tp.sx - 66, tp.sy + shakeY - 22, 62 + fl, [110, 230, 255], 0.72);
+            drawBloom(drawX + 18, drawY + 26, 62 + fl, [110, 230, 255], 0.72);
           }
         },
       });
