@@ -246,6 +246,17 @@ def difference(a, b):
     return sum(a.get(p) != b.get(p) for p in a.keys() | b.keys()) / max(1, len(a.keys() | b.keys()))
 
 
+def save(img, path):
+    """Write a PNG unless the file already holds these pixels: machines pack PNGs differently, and git would see a change."""
+    try:
+        with Image.open(path) as old:
+            if (old.mode, old.size, old.convert("RGBA").tobytes()) == (img.mode, img.size, img.convert("RGBA").tobytes()):
+                return
+    except OSError:    # no file yet, or a damaged one
+        pass
+    img.save(path)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("kit")
@@ -336,7 +347,7 @@ def main():
             img = made[turn, kind, key, state] = img.crop(box)
             part = {"decal": f"decal-{key}", "glow": "glow"}.get(kind, key)
             file = f"{name}_{part}_{state}_v{turn}.png"
-            img.save(os.path.join(args.out, file))
+            save(img, os.path.join(args.out, file))
             entries.append(dict(file=file, kind=kind, name=key, state=state, view=turn, size=list(img.size),
                                 anchor=[view.ax - box[0], view.ay - box[1]]))
 
@@ -371,7 +382,7 @@ def sheet(made, kit, looks, decals, edge, path):
             big = small.resize((w * 4, h * 4), Image.NEAREST)
             img.paste(big, (c * w * 4, r * h * 4), big)
             text.text((c * w * 4 + 8, r * h * 4 + 6), f"{look}{' + ' + mark if mark else ''} / {state} / view {turn}", fill="white")
-    img.save(path)
+    save(img, path)
 
 
 if __name__ == "__main__":
